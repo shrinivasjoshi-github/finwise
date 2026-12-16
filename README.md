@@ -62,7 +62,7 @@ Your data never leaves your computer. No account, no cloud, no bank logins.
 
 ## 📥 Download
 
-Download the latest version from the **[Releases page](https://github.com/shrinivasjoshi-github/finwise/releases/latest)**.
+Download the latest version from the **[Releases page](https://github.com/shrinivasjoshi-github/finwise/releases)**.
 
 | Platform | File |
 |----------|------|
