@@ -28,10 +28,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Make icons
-        shell: bash
-        run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a npm run icons; else npm run icons; fi
       - name: Build installer
         run: npx electron-builder ${{ matrix.args }} --publish never
         env:
@@ -46,6 +42,8 @@ jobs:
           if-no-files-found: error
   publish:
     needs: build
+    # Publish whatever installers were built, even if one platform failed.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
