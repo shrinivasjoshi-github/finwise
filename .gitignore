@@ -2,8 +2,6 @@ node_modules/
 dist/
 dist-electron/
 release/
-build/icon.*
-!build/icon.svg
 .DS_Store
 *.log
 .env*
