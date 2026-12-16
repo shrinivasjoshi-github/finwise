@@ -1,0 +1,36 @@
+appId: io.github.finwise.app
+productName: Finwise
+copyright: Copyright © 2026 Finwise contributors
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - dist-electron/**
+  - package.json
+asar: true
+mac:
+  category: public.app-category.finance
+  target:
+    - target: dmg
+      arch: [universal]
+  icon: build/icon.icns
+  identity: null
+dmg:
+  artifactName: Finwise-${version}-universal.${ext}
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Finwise-Setup-${version}.${ext}
+linux:
+  target: [AppImage]
+  category: Finance
+  icon: build/icon.png
+  artifactName: Finwise-${version}.${ext}
+publish: null

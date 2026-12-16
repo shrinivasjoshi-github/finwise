@@ -1,0 +1,372 @@
+# Requirements (v0.8)
+
+> This is the planning document Finwise v0.1 was built from. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](../CHANGELOG.md).
+> App name: **Finwise** (financial + wisdom). The display name can change later: the app uses a fixed internal ID, see REPO-6.
+
+**What it is:** a desktop budgeting app for macOS and Windows, built from scratch.
+It combines:
+- **Actual Budget's** capabilities (envelope budgeting, accounts, rules, schedules, reports, imports), and
+- the core logic of the author's earlier personal finance spreadsheet tool: a monthly budget split into **Needs / Wants / Investment** percentages, with category-level planned vs. actual, recurring tracking and analysis tabs.
+
+**What changed in v0.8**: app named **Finwise** with a logo (`assets/`); README gets "How Finwise was made" (built with Claude) and a full **Disclaimer** (REPO-10, REPO-11).
+
+**What changed in v0.7** (mock v2 review):
+- Report figures are mid-size: between Actual's very large numbers and mock v2's small ones (UX-2a).
+- **About** gains source code, licence, bug/feature/question links and a **Support (donate)** button; a **Help menu** in the sidebar (SET-9, SET-11).
+- README gains **Bugs & ideas**, **Support the project** and **Terms of use** sections (REPO-7–9).
+- Two more widgets from Actual: Budget overview, Age of money (W17, W18).
+
+**What changed in v0.6**:
+- **Budget type** like Actual: Envelope (default) or Tracking, chosen in Settings (NWI-12).
+- On/off budget can be **changed later in Edit account** (ACC-2).
+- **App lock**: 4-digit PIN, encrypted files, reset through your computer login, auto-lock after 5 minutes of inactivity (DAT-5).
+- The app name can change later (REPO-6).
+
+**What changed in v0.5** (review of 16 Dec, second round):
+- **Wants = slate blue**, and all bucket colours can be changed in Settings (UX-6).
+- **Settings layout = Actual's**: a list of sections on the left, the section's cards on the right (§3.11).
+- **Import from Actual** (its export zip, and its CSV) added; the old-tool importer dropped (§3.7).
+- **One database file per year**, with automatic rollover on 1 January and older years opened on demand: see [ARCHITECTURE.md](ARCHITECTURE.md) (§3.9).
+
+**What changed in v0.4** (review of 16 Dec):
+- Widget list rewritten from the review list, plus a few more (§3.8).
+- **Font choice in Settings**: Inter (Actual's font, default), Calibri-style, System (§3.10 UX-1).
+- **Wants** colour is no longer orange; a new colour is pending (Q17).
+- Soft light theme option added (UX-3a). Categories editable in Settings **and** quick-edit on the Budget page (SET-3a).
+- Recurring opens with a **button** on the Budget page. Net worth with/without off-budget is a **toggle button**.
+- 3-month view: one shared category list, three month columns (§4.3).
+- Export is a **safety copy**. Import accepts only this app's own export files, and you choose where exports and yearly backups are saved (§3.7, §3.9).
+
+**What changed in v0.3** (your review of the first mock):
+1. Reports are a **dashboard of widgets** (like Actual), with a Monthly / Quarterly / Yearly view and a Year dropdown (§3.8).
+2. Fonts, sizes and colours follow **Actual's theme** (§3.10).
+3. **Recurring** is no longer a sidebar page. It is a switch on the Budget page and a report widget (§3.6).
+4. New **Settings** page, Actual-style (§3.11). It holds the **currency selector**, **Categories** and the yearly **Budget plan** (Needs/Wants/Investment %).
+5. **On budget / off budget** totals are spelled out: Current balance excludes off-budget, Net worth shown with and without off-budget (§3.2).
+6. Budget page shows **3 months side by side** (2 months back + current), like Actual (§4.3).
+7. **Year-wise export / import** between installations (§3.7), and a **yearly backup** for safety (§3.9).
+
+References: [Actual Budget](https://actualbudget.org/) (feature reference only, no code reused) · old tool spec in [`../REQUIREMENTS.md`](../REQUIREMENTS.md) (called "old tool §x" below).
+
+Priority key: **P0** = first release (v0.1) · **P1** = next · **P2** = later · **✗** = not doing · **?** = see open questions
+
+---
+
+## 1. Goals
+
+| ID | Goal |
+|----|------|
+| G1 | **Local-first, private.** Everything works offline. Data stays on your computer. No account, no cloud. |
+| G2 | **Installable on macOS and Windows**: download an installer from GitHub Releases, install it like any normal app. |
+| G3 | **Open source on GitHub** with README, license and build instructions. |
+| G4 | **Actual-level budgeting** (Section 3) **+ Needs/Wants/Investment logic** (Section 4). |
+| G5 | Replace the old browser-based tool and remove its workarounds (`file://` loading, folder-permission prompts, self-modifying `finance.js`). A real desktop app reads and writes its own files directly. |
+
+## 2. Non-goals
+
+| What | Why |
+|------|-----|
+| ✗ **Bank sync / connecting to real bank accounts** | Out of scope. It needs third-party providers, stored bank tokens and extra security work. Data comes in by typing it or **importing bank statement files** instead. |
+| ✗ Cloud service run by us | Local-first. |
+| ✗ Multi-user logins | Single household, single user (same as old tool). |
+| ✗ Live stock/MF prices | Investment accounts hold the values you enter (P2: manual "update value" entries). |
+| ✗ Native phone app at v1 | See Q8. |
+
+---
+
+## 3. Capabilities carried over from Actual
+
+### 3.1 Budget files
+| ID | Requirement | P |
+|----|-------------|---|
+| FIL-1 | Create, open, rename, close and delete **budget files**. Each file is one household's complete data. | P0 |
+| FIL-2 | Currency set per budget file. Default **INR (₹)** with Indian grouping (`1,40,000`). Other currencies/formats selectable. | P0 |
+| FIL-3 | Start-of-year and first-day-of-week settings. | P1 |
+
+### 3.2 Accounts: all accounts, with on-budget / off-budget choice
+| ID | Requirement | P |
+|----|-------------|---|
+| ACC-1 | Create accounts with a name, type, opening balance and date. Types: Savings, Current, Cash, Credit Card, Wallet/UPI, **PPF, Sukanya Samriddhi, EPF, NPS, Mutual Funds, Stocks/Demat, FD/RD, Gold, Loan, Property, Other**. | P0 |
+| ACC-2 | **Every account is either On-budget or Off-budget**, chosen when it is created and **changeable later in Edit account** (with a warning that past budget months and To Budget are recalculated). Unlike Actual, which has no simple switch for this. | P0 |
+| ACC-3 | **On-budget** accounts (bank, cash, credit card) hold spendable money. Their balance feeds "To Budget". | P0 |
+| ACC-4 | **Off-budget** accounts (PPF, MF, stocks, loans, property) are tracked for net worth only. Their balances never feed "To Budget". | P0 |
+| ACC-5 | Sidebar lists accounts in two groups, **On budget** and **Off budget**, each with a subtotal. | P0 |
+| ACC-5a | When adding an account the user picks **On budget** or **Off budget**. The choice is suggested from the account type (bank/cash/card → On, PPF/MF/loan → Off) but the user decides. An off-budget account **never adds to the on-budget total or To Budget**. | P0 |
+| ACC-5b | **Off-budget balances are calculated exactly like on-budget ones** (opening + transactions). Only where they are counted differs. | P0 |
+| ACC-5c | Totals shown: **Current balance** = on-budget accounts only. **Net worth** = on-budget + off-budget (including loans as negative). A **With off-budget / Without off-budget toggle button** switches Net worth between full and liquid-only, in the sidebar and on the Net worth widgets. | P0 |
+| ACC-6 | Balance is always **calculated** from opening balance + transactions, never stored (old tool §3.1). Shows cleared, uncleared and total. | P0 |
+| ACC-7 | **Include in total** checkbox per account (old tool `includeInTotal`), for example to keep PPF visible without counting it in "available balance". | P0 |
+| ACC-8 | **Primary account ★**: the default "From" account when adding transactions (old tool). | P0 |
+| ACC-9 | Optional details: account number, IFSC, branch, notes. | P1 |
+| ACC-10 | **Reconcile** against a statement balance; create an adjustment transaction for any difference. | P1 |
+| ACC-11 | Close / reopen an account. Closed accounts are hidden but their history stays. | P0 |
+| ACC-12 | Renaming an account updates everywhere automatically (old tool §7.29). Built in because transactions link to account IDs, not names. | P0 |
+
+### 3.3 Transactions
+| ID | Requirement | P |
+|----|-------------|---|
+| TXN-1 | Spreadsheet-like transaction table per account and for "All accounts". Fast keyboard entry: Tab between cells, Enter saves. | P0 |
+| TXN-2 | Fields: date, payee, category, notes, tag, outflow, inflow, cleared ✓. | P0 |
+| TXN-3 | **Transfers** between accounts as one linked pair. A transfer to an **off-budget** account needs a category (that is how investments are counted; see §4.4). | P0 |
+| TXN-4 | **Split transactions** across several categories. | P0 |
+| TXN-5 | Search and filters: date range, account, category, **bucket (Needs/Wants/Investment)**, payee, amount, tag, notes. Shows count and total of what is filtered (old tool §7.22). | P0 |
+| TXN-6 | Sort newest/oldest first. Same-day entries keep the order they were entered (old tool §7.13). | P0 |
+| TXN-7 | Group by month with collapsible month headers (old tool Ledger). | P1 |
+| TXN-8 | Bulk select: change category, delete, mark cleared. | P1 |
+| TXN-9 | **Undo / redo** for every change (Ctrl/Cmd+Z). | P0 |
+| TXN-10 | Running balance column. | P1 |
+| TXN-11 | After adding an entry, show a short confirmation of what was saved (old tool §7.24). | P0 |
+
+### 3.4 Payees
+| ID | Requirement | P |
+|----|-------------|---|
+| PAY-1 | Payee autocomplete; new payees created on the fly. | P0 |
+| PAY-2 | Payee remembers last-used category ("predictive hints", old tool §7.9). | P0 |
+| PAY-3 | Manage payees: rename, merge, delete. | P1 |
+
+### 3.5 Rules (automation)
+| ID | Requirement | P |
+|----|-------------|---|
+| RUL-1 | Rules: **if** payee / description / amount / account matches **then** set category, payee, notes or tag. | P1 |
+| RUL-2 | Rules run automatically on imported transactions; can also be applied to existing ones. | P1 |
+| RUL-3 | Offer to create a rule when you re-categorize an imported payee. | P2 |
+
+### 3.6 Schedules + Recurring grid
+| ID | Requirement | P |
+|----|-------------|---|
+| SCH-1 | **Schedules**: recurring bills, EMIs, SIPs and salary. Frequency monthly / weekly / yearly / every N, with start and end date. | P1 |
+| SCH-2 | Upcoming and overdue schedules shown on the Budget and Overview pages; one click to "Post" one as a real transaction. | P1 |
+| SCH-3 | **Recurring grid** (old tool §7.25–7.28): category × month (Jan–Dec) grid for categories flagged Recurring. Green = paid (from real transactions), red ⚠ = missed past month, grey = not due yet. Click a cell to post the payment. | P0 |
+| SCH-3a | **No sidebar page for Recurring.** It opens from a **🔁 Recurring button** at the top of the Budget page (button again, or Back, returns to the budget), and is also available as a report widget (REP-W8). Categories are flagged Recurring in Settings → Categories. | P0 |
+| SCH-4 | A paid cell counts matching expenses **and** transfers into a linked off-budget account (e.g. PPF). In the new design this comes from the category on the transfer, so no separate "linked account" field is needed. | P0 |
+
+### 3.7 Import / export (replaces bank sync)
+| ID | Requirement | P |
+|----|-------------|---|
+| IMP-1 | Import bank statements: **CSV** and **Excel (.xls/.xlsx)** with a column-mapping screen (date, description, debit, credit, balance). Mappings saved per bank. Indian banks mostly export XLS/CSV. | P0 |
+| IMP-2 | Import **OFX / QFX / QIF** files. | P1 |
+| IMP-3 | **Duplicate detection**: date + amount + description fuzzy match. Show "new / possible duplicate / skip" before saving. | P0 |
+| IMP-4 | Imported rows go through Rules (RUL-2) and payee hints (PAY-2). | P1 |
+| IMP-5 | **Import from Actual Budget**: accepts Actual's **Export data** file (`.zip` containing `db.sqlite` + `metadata.json`). Brings in accounts (with on/off budget), category groups and categories, payees, transactions (splits, transfers, cleared, notes), monthly budgeted amounts, schedules and rules where they map. A mapping step asks which **bucket (Needs / Wants / Investment)** each Actual category group belongs to, since Actual has no buckets. Shows a preview with counts and balances per account before saving; balances must match Actual's. | P0 |
+| IMP-5a | Also accepts Actual's **per-account CSV export** (Date, Payee, Notes, Category, Amount) through the normal CSV importer with a ready-made Actual mapping. | P1 |
+| IMP-5b | **Exporting back to Actual** is not supported (Actual's internal format is private to it). Our CSV export can be imported into Actual if ever needed. | ✗ |
+| IMP-6 | **Export the whole budget file** (all years) as one `.zip` and import it on another computer as a new budget file. | P0 |
+| IMP-6a | **Year-wise export**: Settings → Data → Export → pick a year (e.g. 2026). Produces `<file>-2026.<ext>.zip` containing that year's transactions, plus the accounts, categories and budget plan they use, plus each account's **opening balance on 1 Jan** so the year stands on its own. | P0 |
+| IMP-6b | **Import accepts only this app's own export files** (full or year). Purpose: a safety copy you can bring back on the same or another computer. It is not a general merge tool (bank statements use IMP-1). | P0 |
+| IMP-6b1 | Importing a **full export** creates a new budget file (never overwrites the open one). | P0 |
+| IMP-6b2 | Importing a **year export**: create a new budget file from it, or add that year to an existing file. If the file already has data for that year, ask: **Replace this year** (a backup is taken first) or **Cancel**. A summary of what will change is shown first. | P0 (see Q20) |
+| IMP-6b3 | **Save location**: every export asks where to save (Save As dialog), defaulting to the last folder used. | P0 |
+| IMP-6c | Export files are **versioned** (`manifest.json` with format version, app version, year, row counts, checksum). A newer app always imports an older export. A checksum mismatch is reported instead of importing half a file. | P0 |
+| IMP-6d | Human-readable exports: transactions for a year or date range as **CSV / Excel**. | P1 |
+| IMP-7 | **Year Report** export (old tool feature). | P1 |
+
+### 3.8 Reports: a dashboard of widgets (like Actual)
+No report tabs. **Reports** is one dashboard made of **widgets (cards)** that you add, remove, resize and drag around, as in Actual.
+
+| ID | Requirement | P |
+|----|-------------|---|
+| REP-1 | **Dashboard**: a grid of widgets. "+ Add widget" picks from the list below. Each widget can be moved (drag), resized, renamed, duplicated or removed (✕, with confirm). Layout is saved per budget file. | P0 |
+| REP-2 | **Period bar at the top** of the dashboard: **Monthly · Quarterly · Yearly** grouping + **Year ▾** dropdown (+ month or quarter picker when Monthly/Quarterly is chosen). All widgets follow it unless a widget has its own period set. | P0 |
+| REP-3 | Clicking a widget opens it **full-size** with filters (accounts, buckets, categories), and clicking any bar or total shows its transactions. | P1 |
+| REP-4 | A sensible **default dashboard** for new files (listed under the widget table). "Reset to default layout" in the ⋯ menu. | P0 |
+| REP-5 | Several named dashboards (e.g. "Monthly check", "Year review"). | P2 |
+
+**Widgets** (★ = from your list; ＋ = added by me)
+
+| ID | Widget | Shows | P |
+|----|--------|-------|---|
+| REP-W1 | ★ **Year summary** | For the selected year: **total income, total expense, average per month, average per transaction**. Each figure can also be its own small card. | P0 |
+| REP-W2 | ★ **Monthly spending trend** | Spending per month across the year, stacked by Needs / Wants / Investment, with the plan line. | P0 |
+| REP-W3 | ★ **This month trend** | Cumulative spending day by day this month vs. last month and vs. the 3-month average (like Actual's "Spending analysis"). | P0 |
+| REP-W4 | ★ **Cash flow (3-month average)** | Income vs. expense for recent months, with the 3-month average income, expense and net. | P0 |
+| REP-W5 | ★ **Net worth** | Line over time; **With / Without off-budget** toggle button. | P0 |
+| REP-W6 | ★ **Net worth summary** | Big figures: net worth now, change this month / year, on-budget vs. off-budget vs. loans. | P0 |
+| REP-W7 | ★ **Patterns** | Category × month heatmap, Budget Discipline Score (0–100), best/worst month, investment consistency %. | P1 |
+| REP-W8 | ＋ **Needs / Wants / Investment vs. plan** | Per bucket for the period: target, spent, % used, over/under. The core of your old tool. | P0 |
+| REP-W9 | ＋ **Savings & investment rate** | Savings rate %, invested in period vs. target, by instrument. | P1 |
+| REP-W10 | ＋ **Alerts** | Pacing warning ("Wants 87% used, 48% of month left") and "did you forget?" entries. | P0 |
+| REP-W11 | ＋ **Top categories** | Top N categories or groups for the period, bar or pie. | P1 |
+| REP-W12 | ＋ **Recurring status** | Compact paid / missed / due list for the period. | P1 |
+| REP-W13 | ＋ **Year at a glance** | Per bucket: planned YTD, actual YTD, variance, projected year-end. | P1 |
+| REP-W14 | ＋ **Calendar** | Month calendar with daily spend totals (Actual has this). | P2 |
+| REP-W15 | ＋ **Custom report** | Choose group-by, chart type and filters; save as a widget. | P2 |
+| REP-W16 | ＋ **Note** | Free text card. | P2 |
+| REP-W17 | ＋ **Budget overview** (Actual) | Cumulative spending vs. budgeted through the month. | P2 |
+| REP-W18 | ＋ **Age of money** (Actual) | Average days between money arriving and being spent. | P2 |
+
+Default dashboard for a new file: W1, W2, W3, W4, W5, W6, W8, W10.
+
+### 3.9 Data, backup and security
+| ID | Requirement | P |
+|----|-------------|---|
+| DAT-1 | Data is stored in **SQLite** in the app's data folder (Mac: `~/Library/Application Support/Finwise`, Windows: `%APPDATA%\Finwise`). The folder can be moved (e.g. into OneDrive/iCloud) in Settings → Data. Full design: [ARCHITECTURE.md](ARCHITECTURE.md). | P0 |
+| DAT-1a | **One database file per calendar year** (`years/2026.sqlite`) plus one shared file (`main.sqlite`: accounts, categories, payees, plans, opening balances, monthly summaries). Only the shared file and the current year are loaded. | P0 |
+| DAT-1b | **Automatic rollover** at the first launch on/after 1 January: yearly backup → opening balances for the new year → new year file. No questions asked; a one-line notice. | P0 |
+| DAT-1c | **Older years open on demand** from the Year ▾ menu. Late entries into a past year are allowed, and the next year's opening balances are recalculated automatically. Optional **Lock year** makes a year read-only. | P0 / P1 (lock) |
+| DAT-1d | Multi-year widgets (net worth over years, trends) use the monthly summaries in the shared file, so they don't need to open old year files. | P0 |
+| DAT-2 | **Autosave on every change.** No Save button, no folder-permission prompts, no "unsaved changes" risk (old tool §4 problems go away). | P0 |
+| DAT-3 | **Automatic backups**: on close and daily, keep the last 30. Restore from a list. | P0 |
+| DAT-3a | **Yearly backup**: at the first open after a year ends (and also via "Back up now"), create a **full-file year-end backup** (e.g. `Year-end 2026`). Year-end backups are **never auto-deleted**. The app also offers to **save a copy where you choose** (Save As). This is a safety copy only; the app's own database stays the main store. | P0 |
+| DAT-3b | **Second backup location**: Settings → Data → "Also copy backups to…" a folder you choose (OneDrive, Google Drive, iCloud, USB). Daily and yearly backups go there too, so a dead laptop or reinstalled OS doesn't lose data. | P0 |
+| DAT-3c | **Backup reminder**: if no backup has reached the second location in 30 days, show a gentle banner. | P1 |
+| DAT-3d | **Restore on a fresh install**: the welcome screen offers "Restore from backup / Import file", which accepts a backup, a full export or a year export. | P0 |
+| DAT-3e | Uninstalling or updating the app **never deletes data** (it lives outside the app). | P0 |
+| DAT-4 | Money stored as whole paise (integers), never decimals, so totals never drift. | P0 |
+| DAT-5 | **App lock** (Settings → Security): **Enable / Disable**, **Set PIN**, **Change PIN**, **Reset PIN**. PIN = **4 digits**. Off by default. | P1 |
+| DAT-5a | **Lock screen + encrypted files.** With app lock on, all database files are encrypted (SQLCipher, AES-256). The encryption key is random and stored in **macOS Keychain / Windows Credential Manager**, and the PIN is needed to use it. Copying the data folder to another computer gives unreadable files. | P1 |
+| DAT-5b | **Forgot PIN → Reset PIN** by confirming your **computer login** (Touch ID / Mac password on macOS; Windows Hello / Windows password on Windows), then set a new PIN. No master PIN or recovery code. | P1 |
+| DAT-5c | **Auto-lock after inactivity**: default **5 minutes**; options 1 / 5 / 15 / 30 / 60 minutes / **Never**. Also locks when the computer sleeps or the screen locks. | P1 |
+| DAT-5d | Wrong PIN 5 times → wait 30 seconds before trying again (grows with further failures). | P1 |
+| DAT-5e | **Disable app lock**: asks for the PIN, then decrypts the files back to normal. | P1 |
+| DAT-5f | **Master PIN (6 digits)**, set together with the app PIN. Backups and exports are encrypted with it, so they **restore on any computer** with the master PIN. It can also reset a forgotten app PIN. | P1 |
+| DAT-5g | Two numbers only: **app PIN 4 digits** (daily unlock), **master PIN 6 digits** (backups, exports, recovery). Short PINs are a deliberate simplicity choice: they keep out casual access, not a determined attacker with the files (same trade-off as the old tool §4.9). | P1 |
+| DAT-6 | Deletes always ask to confirm (old tool §9). | P0 |
+
+### 3.10 Look and feel: follows Actual's theme
+Values taken from Actual's public source (`palette.ts`, `colors.ts`, `styles.ts`).
+
+| ID | Requirement | P |
+|----|-------------|---|
+| UX-1 | **Font, changeable in Settings → Display**: **Inter** (Actual's font, bundled, **default**) · **Calibri** (used if installed on the computer, as on Windows/Office; otherwise **Carlito**, a free look-alike with identical spacing that we bundle) · **System** (Segoe UI on Windows, San Francisco on Mac). Numbers always use tabular figures so amounts line up. One font across the app and charts. | P0 |
+| UX-1a | Text size: Small / Normal / Large (scales the sizes in UX-2). | P1 |
+| UX-2a | **Report figures**: big numbers on widgets 34 px (24 px in narrow widgets) and 40 px for single-figure widgets. Income green, expenses red (as in Actual). Widget titles 14 px. | P0 |
+| UX-2 | **Sizes like Actual**: body/table 13 px · small 12 px · tiny 10 px · section titles 15 px medium · page titles 20 px bold · big numbers 30 px semibold. | P0 |
+| UX-3a | **Soft light** theme option: same as Light but cards `#f7fafc` and page `#d9e2ec`, for less glare (old tool §5). | P0 |
+| UX-3 | **Light theme (Actual)**: page `#e8ecf0` · cards/tables `#ffffff` · text `#272630` · secondary text `#627d98` · faint text `#9fb3c8` · borders `#e8ecf0` · row hover `#f7fafc` · sidebar navy `#102a43` with text `#d9e2ec` · accent purple `#8719e0` (buttons, links, selection). | P0 |
+| UX-4 | **Dark theme (Actual)**: page `#080811` · cards `#243b53` · hover `#334e68` · borders `#486581` · text `#d9e2ec` · secondary `#9fb3c8` · sidebar `#102a43` · accent `#9446ed`. | P0 |
+| UX-5 | **Numbers**: positive / To Budget OK `#147d64` (green) · negative / overspent `#e12d39` (red) · warning amber `#b88115`. Dark theme: `#65d6ad` / `#ff9b9b`. | P0 |
+| UX-6 | **Bucket colours** (from Actual's chart palette, chosen not to clash with green/red/purple meanings): **Needs** blue `#2b8fed` · **Wants** slate blue `#5f91b8` · **Investment** teal `#45b29d` · Income green `#27ab83`. | P0 |
+| UX-6a | **Bucket colours are changeable** in Settings → Display (colour picker per bucket + "Reset to default"). The app warns if two buckets get the same or a very similar colour. | P1 |
+| UX-7 | Theme choice: Light / Soft light / Dark / System as icon buttons (old tool §9), in Settings → Display and in the sidebar footer. | P0 |
+| UX-8 | Icons for row actions: ✏️ edit, ✕ delete, ★ primary. | P0 |
+| UX-9 | Keyboard shortcuts; command palette (Ctrl/Cmd+K). | P1 |
+| UX-10 | Privacy mode: blur all amounts with one click. | P2 |
+| UX-11 | Usable at 1280 px wide; resizable sidebar. | P0 |
+
+### 3.11 Settings (Actual-style page)
+Opened from **⚙ Settings** at the bottom of the sidebar (and the budget-name menu, as in Actual). Layout copies **Actual's Settings page** (your screenshot): page title "Settings", a **list of sections on the left** (icon + name, the selected one highlighted in the accent colour), and on the right the section's title followed by **cards**. Each card is a group of rows: label, one line of explanation, control on the right (dropdown, checkbox, button).
+
+| ID | Section | Contents | P |
+|----|---------|----------|---|
+| SET-1 | **General** | Budget file name · **Currency selector** (₹ INR default, $, €, £, AED, SGD …; changes symbol, decimals and grouping) · Number format (Indian `1,40,000` / International `140,000` / European `140.000`) · Date format · First day of week · Hide decimals | P0 |
+| SET-2 | **Budget plan** | One row per **year**: monthly budget, **Needs %**, **Wants %**, **Investment %** (warns unless they add to 100%) · Copy last year's plan | P0 |
+| SET-3a | **Quick edit on the Budget page** | Right-click (or ⋯) a category or group on the Budget page: rename, add category, hide, delete, toggle 🔁 Recurring, set Planned. Same rules as Settings. | P0 |
+| SET-3 | **Categories** | Tree **Bucket → Group → Category**: add, rename, reorder (drag), move between groups/buckets, hide, delete (confirm; asks where to move existing transactions) · per category: Planned / month, 🔁 Recurring flag · **Income categories** list · Bucket summary: planned total vs. plan target (old tool §7.23) | P0 |
+| SET-4 | **Accounts** | All accounts incl. closed: rename, type, On/Off budget, include in Current balance, ★ primary, reorder | P1 (also editable from the sidebar in P0) |
+| SET-5 | **Display** | Theme (Light / Soft light / Dark / System) · **Font** (Inter / Calibri / System) · **Bucket colours** · Months shown on Budget page (1 / 2 / 3) · Compact rows | P0 |
+| SET-6 | **Data** | Export (full / **year**, Save As to any folder), Import (this app's exports, **Actual exports**), Lock year, Backups list & restore, **Back up now**, second backup folder, data-folder location | P0 |
+| SET-7 | **Payees & Rules** | Manage payees, merge; rules list | P1 |
+| SET-8 | **Security** | App lock Enable/Disable · Set / Change / Reset app PIN (4 digits) · Set / Change master PIN (6 digits) · Auto-lock after (1–60 min / Never) (DAT-5) | P1 |
+| SET-2a | **Budget type** | **Envelope** (default) or **Tracking**, as in Actual's Settings → Budget type (NWI-12) | P0 |
+| SET-10 | **Tags** | Manage tags (as in Actual) | P1 |
+| SET-9 | **About** | Version · update check (only contacts GitHub) · **Source code** link (GitHub) · **Licence** (MIT, free to use) · open-source credits · **Feedback**: Report a bug / Request a feature / Ask a question (GitHub Issues & Discussions, pre-filled with app version + OS, **never budget data**) · **Support Finwise ♥** donate button + ⭐ Star on GitHub | P0 |
+| SET-11 | **Help menu** (sidebar footer) | User guide · Keyboard shortcuts · Report a bug · Request a feature · Ask a question · Support Finwise · About | P0 |
+
+---
+
+## 4. The Needs / Wants / Investment logic (core of the app)
+
+This is the part from your old tool that Actual does not have. It sits **on top of** Actual-style envelope budgeting.
+
+### 4.1 Three buckets
+| ID | Requirement | P |
+|----|-------------|---|
+| NWI-1 | Every expense category belongs to exactly one **bucket**: **Needs**, **Wants** or **Investment**. Income categories have no bucket. | P0 |
+| NWI-2 | Categories are organised as **Bucket → Group (old "section", e.g. HOME, FOOD, Mutual Fund) → Category**. | P0 |
+| NWI-3 | Each bucket has a fixed colour used everywhere (dots, bars, charts). | P0 |
+
+### 4.2 Budget plan per year (top-down)
+| ID | Requirement | P |
+|----|-------------|---|
+| NWI-4 | **Budget plan** per year (set in Settings → Budget plan, SET-2): monthly budget amount (e.g. ₹1,40,000) and split % (e.g. Needs 49 / Wants 19 / Investment 32). Warns if the split does not add up to 100%. | P0 |
+| NWI-5 | Bucket **target** for a month = monthly budget × bucket % (e.g. ₹1,40,000 × 32% = ₹44,800). | P0 |
+| NWI-6 | A year with no plan uses the nearest earlier year's plan (old tool `getBudgetConfig`). | P0 |
+| NWI-7 | Optional per-month override of the monthly budget amount (e.g. bonus month). | P2 |
+
+### 4.3 Envelope assignment per month (bottom-up, from Actual)
+| ID | Requirement | P |
+|----|-------------|---|
+| NWI-8a | **3 months side by side** (like Actual): the Budget page shows **2 months back + current** (e.g. Oct · Nov · Dec). ‹ › arrows and a month strip move the window; 1 / 2 / 3 months selectable (fewer on narrow windows). **The category list appears once, on the left.** Each month column has its own To Budget and three figures per category: **Planned/Assigned · Spent · Available** (Actual: Budgeted · Spent · Balance). | P0 |
+| NWI-8 | Each month, money is **assigned** to categories (Actual envelopes). Each category shows **Assigned / Spent / Available**. Available rolls into next month. | P0 |
+| NWI-9 | **To Budget** = income received + last month's leftover − assigned. Goal: reach ₹0. | P0 |
+| NWI-10 | Each category has a **Planned / month** amount (old tool `planned`). "Fill from plan" assigns every category its planned amount in one click. | P0 |
+| NWI-11 | Overspending (Available below 0) shows red and can be covered by moving money from another category. | P0 |
+| NWI-12 | **Budget type** per budget file, chosen in Settings, **same as Actual**: **Envelope** (default): assign income until To Budget = ₹0, leftovers roll over, overspending must be covered. **Tracking**: planned vs. actual per category, no rollover, no To Budget, overspending just shown. Switching type keeps all data. | P0 |
+| NWI-12a | Needs / Wants / Investment targets, bucket summaries and widgets work the same in both types. | P0 |
+
+### 4.4 How investment is counted
+| ID | Requirement | P |
+|----|-------------|---|
+| NWI-13 | Money counts as **invested** when it is (a) an expense in an Investment category, **or** (b) a transfer from an on-budget account to an off-budget account with an Investment category (e.g. HDFC → PPF, category "PPF"). | P0 |
+| NWI-14 | Transfers between two on-budget accounts count as nothing (moving your own money). This replaces the old "Major = Investment/Other" transfer field and the "linked account" field with one rule. | P0 |
+
+### 4.5 Bucket summary everywhere
+| ID | Requirement | P |
+|----|-------------|---|
+| NWI-15 | Budget page header shows, per bucket, **Target (top-down) vs. Assigned (bottom-up) vs. Spent**, with over/under highlighting (old tool §7.23 fix, now on the main page). | P0 |
+| NWI-16 | Investment **above target is shown as positive** (green "extra invested"), while Needs/Wants above target are red. | P0 |
+| NWI-17 | Bucket filter pills (All / Needs / Wants / Investment) on Budget, Transactions and report widgets, with a count and total. | P0 |
+| NWI-18 | With 3 months shown, the bucket summary (Target / Assigned / Spent) sits at the top of **each month column**. | P0 |
+
+---
+
+## 5. (removed)
+
+This section was intentionally removed.
+
+---
+
+## 6. Platform, installers and distribution
+
+| ID | Requirement | P |
+|----|-------------|---|
+| PLT-1 | **macOS** installer `.dmg`, works on Apple Silicon and Intel, macOS 12+. | P0 |
+| PLT-2 | **Windows** installer `.exe` (Windows 10/11, 64-bit). | P0 |
+| PLT-3 | Installers are **built automatically by GitHub Actions** when a version tag (e.g. `v0.1.0`) is pushed, and attached to a **GitHub Release**. | P0 |
+| PLT-4 | Works **without code signing** at first (users click past one OS warning). Signing added later if you decide to pay for it. | ? (Q5) |
+| PLT-5 | "Check for updates" (notify when a newer GitHub Release exists); later, auto-install updates. | P1 / P2 |
+| PLT-6 | Linux AppImage. | ? (Q6) |
+
+## 7. Repository
+
+| ID | Requirement | P |
+|----|-------------|---|
+| REPO-7 | **Feedback channels**: GitHub Issues with two forms (Bug report, Feature request; `.github/ISSUE_TEMPLATE/*.yml`), GitHub **Discussions** for questions, `SECURITY.md` for private security reports. README has a "Bugs, ideas and questions" section. | P0 |
+| REPO-8 | **Donations**: README "Support the project" section + About button + `.github/FUNDING.yml` (shows GitHub's ♥ Sponsor button on the repo). Optional; never unlocks anything; no in-app nagging. Platform: see Q27. | P0 |
+| REPO-9 | README **Terms of use** in plain words: free for personal and commercial use, MIT licence, your data stays local, no warranty, not financial advice. | P0 |
+| REPO-10 | **Branding**: Finwise logo in `assets/` (`logo.svg` icon; `logo-wordmark-light.svg` / `-dark.svg`). The app icon (`.icns` for Mac, `.ico` for Windows) is generated from `logo.svg` at build time. Shown in the sidebar, lock screen, About and the README. | P0 |
+| REPO-11 | README: **How Finwise was made** (idea from general practice + the author's experience; inspired by Actual; design and code co-developed with Claude) and a **Disclaimer**: as-is, no warranty, no liability for data loss, wrong numbers or decisions, not financial advice, the user is responsible for checking and backups, PIN security limits, AI-assisted code. The installer/first launch shows a one-line link to it. | P0 |
+| REPO-6 | **Renaming the app later is safe**: the app has a fixed internal ID (e.g. `io.github.shrinivasjoshi-github.finwise`) used for the data folder, settings and installer identity. The **display name** (window title, menu, installer name) can change any time without moving data. A GitHub repo rename keeps working because GitHub redirects old links. | P0 |
+| REPO-1 | Public GitHub repo: `README.md`, `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, issue templates. | P0 |
+| REPO-2 | **Personal data is never committed.** The repo lives in its own folder, separate from your data files (see Q3). `.gitignore` blocks `*.json` data, `*.xlsx` and backups. | P0 |
+| REPO-3 | CI on every push: lint, type-check, tests, build. | P0 |
+| REPO-4 | Sample/demo budget with **fake** data for screenshots and testing. | P0 |
+
+## 8. Non-functional
+
+| ID | Requirement |
+|----|-------------|
+| NFR-1 | **No telemetry, no network calls** except the optional update check. |
+| NFR-2 | Opens a file with 50,000 transactions in under 2 seconds; typing in the table has no lag. |
+| NFR-3 | No data loss on crash or power cut (SQLite transactions + backups). |
+| NFR-4 | Tests for all money and bucket maths (§4) and every importer. |
+| NFR-5 | Installer under ~150 MB. |
+
+## 9. Proposed tech stack (my recommendation, Q4)
+
+| Part | Choice | Why |
+|------|--------|-----|
+| Language | **TypeScript** | One language for everything; close to your old JS tool. |
+| UI | **React** | Largest ecosystem; Actual uses it too. |
+| Desktop shell | **Electron** + electron-builder | Most reliable way to produce `.dmg` and `.exe` from GitHub Actions. Larger download (~100 MB) than Tauri, but no Rust needed. |
+| Database | **SQLite** (better-sqlite3) | One file per budget; fast; reliable. |
+| Charts | Recharts | Simple React charts. |
+| Tests | Vitest + Playwright | Unit + UI tests. |
+
+## 10. Proposed releases
+
+| Version | Contents |
+|---------|----------|
+| **v0.1** | Budget files · all accounts with on/off-budget · transactions, transfers, splits, undo · Needs/Wants/Investment plan + 3-month envelope budget page · Recurring button · Settings (General/currency, Budget plan, Categories, Display, Data, About) · CSV/Excel import with duplicates · report dashboard with widgets W1–W6, W8, W10 · full + year-wise export/import · **import from Actual** · yearly database files with automatic rollover · daily + yearly backups with second location · Mac + Windows installers on GitHub Releases |
+| v0.2 | Rules, schedules, reconcile, widgets W7, W9, W11–W13, full-size widget view, OFX/QIF, Actual CSV import, Lock year, update check, app lock (if Q10 = yes) |
+| v0.3 | Widgets W14–W16, multiple dashboards, privacy mode, command palette, bucket colour editing |

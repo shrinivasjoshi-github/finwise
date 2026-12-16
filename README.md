@@ -1,0 +1,202 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-wordmark-dark.svg">
+    <img src="assets/logo-wordmark-light.svg" alt="Finwise" width="360">
+  </picture>
+</p>
+
+# Finwise
+
+*Financial + wisdom.* **Private, offline budgeting for macOS and Windows, built around Needs, Wants and Investment.**
+
+Plan your month top-down (*"₹1,40,000: 50% Needs, 20% Wants, 30% Investment"*), then give every rupee a job bottom-up with envelope budgeting. Finwise shows where the two agree, where you overspent and how much you really invested.
+
+Your data never leaves your computer. No account, no cloud, no bank logins.
+
+> **Use at your own risk.** Finwise is free software provided as is, with no warranty. Please read the [Disclaimer](#%EF%B8%8F-disclaimer) before relying on it.
+
+> Status: **v0.1, first release.** Works day to day; expect rough edges. See the [Roadmap](#%EF%B8%8F-roadmap).
+
+---
+
+## ✨ Features
+
+**Budgeting**
+- **Needs / Wants / Investment split**: set a monthly budget and percentages per year; every category group belongs to one bucket
+- **Two budget styles**, as in Actual Budget: **Envelope** (default; leftovers roll over, overspending comes out of next month) or **Tracking** (plan vs. spent, each month fresh)
+- **3-month view**: the last two months and this month side by side, each with To Budget and bucket bars (spent vs. target)
+- **Fill from plan**: give every category its planned amount in one click
+- **Recurring** button: rent, EMIs, SIPs and bills by month, showing paid, missed and due
+- Quick edits on the Budget page (right-click or ⋯): rename, move, hide, set planned amount, mark recurring, delete
+
+**Accounts and transactions**
+- Every kind of account: bank, cash, credit card, UPI wallet, PPF, Sukanya, EPF, NPS, mutual funds, stocks, FD, gold, loans, property
+- Each account is **on-budget** (spendable) or **off-budget** (tracked for net worth); change it later in Edit account
+- Fast keyboard entry, payee memory, transfers, split transactions, cleared flag, search
+- **Undo / redo** (⌘Z / Ctrl+Z) for every change
+- Transfers from an on-budget account to an off-budget one (e.g. bank → PPF) with an Investment category count as **invested**
+- Net worth **with or without** off-budget accounts
+
+**Import, no bank login needed**
+- Bank statement **CSV** import with column matching and **duplicate detection**
+- **Import from Actual Budget** (its *Export data* `.zip`): accounts, categories, transactions, splits, transfers and budget amounts; you choose the bucket for each category group
+- Excel, OFX/QIF and rules *(planned)*
+
+**Reports dashboard**
+- Widgets you can add, remove, drag to reorder and resize: Summary, Monthly spending trend, This month trend, Needs/Wants/Investment vs plan, Cash flow (3-month average), Net worth, Net worth summary, Alerts, Spending patterns, Savings rate, Top categories, Recurring status
+- View by month, quarter or year, for any year
+
+**Private and safe**
+- 100% offline. Each budget is a small folder of SQLite files, **one per year**, so the app stays fast over the years; older years open on demand
+- Automatic rollover on 1 January, with a **yearly backup** that is never deleted automatically
+- Autosave, **daily backups** (last 30 kept), manual backup, restore as a new budget
+- Copy backups to a **second folder** (USB drive, OneDrive, iCloud)
+- **Export the whole budget or a single year** and import it on another computer
+- Lock a year against accidental changes
+- No telemetry, no network calls
+- App lock with PIN and encryption *(planned for v0.2)*
+
+**Make it yours**
+- Currency selector, Indian / International / European number format, date format, hide decimals
+- Light, Soft light, Dark or System theme; Inter, Calibri or system font; bucket colours
+
+## 📥 Download
+
+Download the latest version from the **[Releases page](https://github.com/shrinivasjoshi-github/finwise/releases/latest)**.
+
+| Platform | File |
+|----------|------|
+| macOS 12+ (Apple Silicon & Intel) | `Finwise-x.y.z-universal.dmg` |
+| Windows 10 / 11 (64-bit) | `Finwise-Setup-x.y.z.exe` |
+| Linux (bonus, untested) | `Finwise-x.y.z.AppImage` |
+
+**macOS:** open the `.dmg` and drag Finwise into Applications.
+**Windows:** run the installer.
+
+> **First launch warning:** the builds are not code-signed yet.
+> **macOS:** if the app won't open, go to System Settings → Privacy & Security → **Open Anyway**.
+> **Windows:** if SmartScreen appears, click **More info → Run anyway**.
+
+## 🚀 Getting started
+
+1. **Create a budget**, or click **Explore with sample data** to try Finwise with made-up numbers first.
+2. **Pick your currency** in Settings → General (₹ INR by default).
+3. **Add accounts**: *on-budget* for everyday money, *off-budget* for PPF, mutual funds, loans and so on.
+4. **Set your plan** in Settings → Budget: monthly budget plus Needs / Wants / Investment % for the year.
+5. **Adjust categories** in Settings → Categories (a starter set is included), give them planned amounts, then click **Fill from plan** on the Budget page.
+6. **Add or import transactions** and watch each bucket fill up.
+
+Coming from Actual Budget? In Actual choose **Settings → Export data**, then in Finwise choose **Import from Actual Budget** on the start screen.
+
+## 💾 Your data
+
+| OS | Location |
+|----|----------|
+| macOS | `~/Library/Application Support/Finwise/` |
+| Windows | `%APPDATA%\Finwise\` |
+
+```
+Finwise/
+  budgets/<budget>/budget.json        name and format version
+  budgets/<budget>/main.sqlite        accounts, categories, plans, settings
+  budgets/<budget>/years/2026.sqlite  one file per year: transactions and budget amounts
+  backups/<budget>/daily|yearly|manual/*.zip
+```
+
+Uninstalling or updating the app keeps your data. To move to a new computer, use **Settings → Data & backups → Export everything**, then **Import Finwise export** on the new computer. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## 🛠️ Build from source
+
+Requires **Node.js 22 LTS** and Git.
+
+```bash
+git clone https://github.com/shrinivasjoshi-github/finwise.git
+cd finwise
+npm install
+npm run dev        # run the desktop app in development mode
+npm run dev:web    # or: run the UI in a browser (data kept in the browser, for testing)
+npm test           # run the tests
+npm run dist       # build an installer for your OS into ./release
+```
+
+Installers for macOS, Windows and Linux are built by GitHub Actions when a `v*` tag is pushed, and attached to a GitHub Release.
+
+## 🗺️ Roadmap
+
+| Version | Planned |
+|---|---|
+| **v0.1** (this) | Budgets, on/off-budget accounts, transactions, transfers, splits, undo; N/W/I plan; Envelope + Tracking; 3-month view; Recurring; CSV + Actual import; full and year export/import; yearly files with rollover; backups; reports dashboard; Mac + Windows installers |
+| **v0.2** | App lock (4-digit PIN, 6-digit master PIN, encrypted files and backups), rules, schedules, reconcile, Excel and OFX/QIF import, more widgets |
+| Later | Tags, goals, custom reports, phone companion (to be decided) |
+
+Full planning document: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+
+## 🐞 Bugs, ideas and questions
+
+Feedback is very welcome.
+
+| I want to… | Where |
+|---|---|
+| Report a bug | [Open a bug report](https://github.com/shrinivasjoshi-github/finwise/issues/new?template=bug_report.yml) |
+| Suggest a feature | [Open a feature request](https://github.com/shrinivasjoshi-github/finwise/issues/new?template=feature_request.yml) |
+| Ask a question or share an idea | [GitHub Discussions](https://github.com/shrinivasjoshi-github/finwise/discussions) |
+
+You can also use **Help → Report a bug / Request a feature** in the app's sidebar. **Nothing from your budget is ever sent.** Please don't paste real account numbers or amounts into public issues.
+
+Security problems: please report them privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+
+## 🤝 Contributing
+
+Pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. For bigger changes, open an issue to discuss the idea before you start.
+
+## ♥ Support the project
+
+Finwise is **free**, with no ads, no tracking, no paid tier and nothing locked. If it saves you time or money and you'd like to say thanks:
+
+- ⭐ **Star the repo**: free, and helps others find it
+- ♥ **Donate**: *(link coming soon)*
+- 🗣️ **Tell a friend**, or share how you use it in Discussions
+
+Donations are completely optional and never unlock anything.
+
+## 📜 Terms of use
+
+- **Free to use** for personal or commercial purposes, forever.
+- **Free to copy, change and share** the code, as long as the licence notice stays with it ([MIT licence](LICENSE)).
+- **Your data is yours.** It stays on your computer. Finwise has no servers, no accounts and no tracking.
+- **No warranty, no liability, not financial advice.** See the [Disclaimer](#%EF%B8%8F-disclaimer) below.
+
+## 🎨 The logo
+
+<img src="assets/logo.svg" alt="Finwise icon" width="64" align="left" style="margin-right:12px">
+
+The Finwise icon is three **rising bars** in the bucket colours (blue for **Needs**, slate blue for **Wants**, teal for **Investment**): money given a job and growing over time. The purple **spark** above them is the *wisdom* in *Fin + wise*. The navy rounded square matches the app's sidebar.
+
+The logo was **created with AI** (Claude) for this project. It needs **no credit or attribution**: use it freely, under the same MIT licence as the code.
+
+<br clear="left">
+
+## 💡 How Finwise was made
+
+- **The idea** comes from general, widely used budgeting practice (the Needs / Wants / Investment split and envelope budgeting) and from the author's own experience of managing a household budget over the years.
+- **Feature inspiration:** [Actual Budget](https://actualbudget.org/). Finwise is an independent project, shares no code with Actual and is not affiliated with it.
+- **Design and code** were created by the author **together with [Claude](https://claude.com/claude-code)**, Anthropic's AI assistant, used as a co-developer for requirements, design, code and documentation. Every change was reviewed and accepted by the author.
+- Built with Electron, React, TypeScript, [sql.js](https://github.com/sql-js/sql.js), [fflate](https://github.com/101arrowz/fflate) and [Papa Parse](https://www.papaparse.com/). Fonts: [Inter](https://rsms.me/inter/) and [Carlito](https://github.com/googlefonts/carlito) (SIL Open Font Licence).
+
+## ⚠️ Disclaimer
+
+**Please read before using Finwise.**
+
+1. **No warranty.** Finwise is provided **"as is"**, without warranty of any kind, express or implied, including fitness for a particular purpose, accuracy or freedom from bugs (see the [MIT licence](LICENSE)).
+2. **No liability.** The author(s) and contributors are **not responsible or liable** for any loss, damage, cost or consequence arising from using, or being unable to use, Finwise. That includes **data loss or corruption, wrong calculations, missed payments, financial decisions, or security incidents**.
+3. **Not financial advice.** Finwise is a record-keeping tool. Nothing it shows (targets, percentages, reports, alerts) is financial, investment, tax or legal advice. Consult a qualified professional for those.
+4. **Your responsibility.** You are responsible for the data you enter, for **checking important numbers** against your bank and official statements, and for **keeping backups**. Finwise makes backups automatically, but please also keep a copy somewhere else (a second drive or cloud folder).
+5. **Security limits.** Finwise v0.1 has no app lock: anyone who can use your computer account can open it. The planned app lock (v0.2) uses short numeric PINs for convenience; it keeps out casual access, **not a determined attacker** who has your files or your computer.
+6. **AI-assisted code.** Parts of Finwise were written with the help of an AI assistant. The code is reviewed and tested, but like any software it may contain mistakes. Report anything suspicious through [Issues](https://github.com/shrinivasjoshi-github/finwise/issues).
+7. **Third-party files.** Imports from banks or other apps (CSV, Actual exports) depend on those files being correct. Always review the import preview and your balances after importing.
+
+By downloading or using Finwise you accept these terms.
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 Finwise contributors
