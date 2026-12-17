@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3 — Add spending straight from the budget
+
+- **Click a Spent amount** on the Budget page: you see that category's transactions for the month, and a new row is ready with the category and month already filled in
+- Months keep a fixed, comfortable width when you show 1 or 2 of them (no more stretching), and the category column is wider
+- **Report widgets can be moved again:** drag the ⠿ handle, or use the ← → buttons on each widget
+- README: Actual Budget is credited once instead of throughout
+
+
 ## 0.2.2 — Tidier budget page, calmer saving
 
 - **Budget page closer to Actual:** each month has a **⋮ menu** with *Copy last month's budget*, *Set budgets to zero* and *Set budgets to 3 / 6 / 12 month average* (replaces "Fill from plan")

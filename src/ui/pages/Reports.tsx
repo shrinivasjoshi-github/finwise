@@ -45,6 +45,15 @@ export function ReportsPage() {
   const dash = store.settings.dashboard;
   const setDash = (d: DashboardWidget[]) => act(() => store.updateSettings({ dashboard: d }));
 
+  const [over, setOver] = useState<string | null>(null);
+  const [grabbed, setGrabbed] = useState<string | null>(null);
+  const shift = (id: string, by: number) => {
+    const d = [...dash];
+    const i = d.findIndex((w) => w.id === id), j = i + by;
+    if (j < 0 || j >= d.length) return;
+    [d[i], d[j]] = [d[j], d[i]];
+    setDash(d);
+  };
   const move = (from: string, to: string) => {
     const d = [...dash];
     const a = d.findIndex((w) => w.id === from), b = d.findIndex((w) => w.id === to);
@@ -72,14 +81,18 @@ export function ReportsPage() {
             if (!def) return null;
             const span = w.span ?? def.span;
             return (
-              <div key={w.id} className={'w' + (drag === w.id ? ' dragging' : '')} style={{ gridColumn: `span ${span}` }} draggable
-                onDragStart={() => setDrag(w.id)} onDragEnd={() => setDrag(null)}
-                onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('dragover'); }}
-                onDragLeave={(e) => e.currentTarget.classList.remove('dragover')}
-                onDrop={(e) => { e.currentTarget.classList.remove('dragover'); if (drag && drag !== w.id) move(drag, w.id); }}>
+              <div key={w.id} className={'w' + (drag === w.id ? ' dragging' : '') + (over === w.id && drag !== w.id ? ' dragover' : '')} style={{ gridColumn: `span ${span}` }}
+                draggable={grabbed === w.id}
+                onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', w.id); setDrag(w.id); }}
+                onDragEnd={() => { setDrag(null); setOver(null); setGrabbed(null); }}
+                onDragOver={(e) => { if (!drag) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== w.id) setOver(w.id); }}
+                onDrop={(e) => { e.preventDefault(); const id = drag ?? e.dataTransfer.getData('text/plain'); if (id && id !== w.id) move(id, w.id); setDrag(null); setOver(null); setGrabbed(null); }}>
                 <div className="wh">
+                  <span className="grip" title="Drag to move" onMouseDown={() => setGrabbed(w.id)} onMouseUp={() => setGrabbed(null)}>⠿</span>
                   <b>{def.title}</b><span className="per">{w.type === 'thismonth' ? `${MONTHS_LONG[+today.slice(5, 7) - 1]}` : w.type === 'nwsum' ? 'today' : label}</span>
                   <span className="tools">
+                    <button title="Move earlier" onClick={() => shift(w.id, -1)}>←</button>
+                    <button title="Move later" onClick={() => shift(w.id, 1)}>→</button>
                     <button title="Change width" onClick={() => setDash(dash.map((x) => (x.id === w.id ? { ...x, span: span >= 12 ? 4 : span + 2 } : x)))}>⇔</button>
                     <button title="Remove" onClick={() => setDash(dash.filter((x) => x.id !== w.id))}>✕</button>
                   </span>

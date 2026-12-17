@@ -244,7 +244,7 @@ function Shell({ store, onClose }: { store: BudgetStore; onClose(): void }) {
           {page.name === 'reports' && <ReportsPage />}
           {page.name === 'settings' && <SettingsPage section={page.section} />}
           {page.name === 'account' && <AccountPage key={page.id} accountId={page.id} />}
-          {page.name === 'all' && <AccountPage key="all" accountId={null} />}
+          {page.name === 'all' && <AccountPage key={`all-${page.categoryId ?? ''}-${page.month ?? ''}`} accountId={null} filter={page.categoryId && page.month ? { categoryId: page.categoryId, month: page.month } : undefined} />}
         </main>
       </div>
       {toastMsg && (

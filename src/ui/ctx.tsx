@@ -2,7 +2,7 @@ import { createContext, useContext, useSyncExternalStore, useCallback } from 're
 import type { BudgetStore } from '../core/store';
 import { formatMoney, formatShort, parseMoney } from '../core/money';
 
-export type Page = { name: 'budget' } | { name: 'reports' } | { name: 'settings'; section?: string } | { name: 'account'; id: string } | { name: 'all' };
+export type Page = { name: 'budget' } | { name: 'reports' } | { name: 'settings'; section?: string } | { name: 'account'; id: string } | { name: 'all'; categoryId?: string; month?: string };
 
 export interface AppCtx {
   store: BudgetStore;
