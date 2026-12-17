@@ -185,7 +185,7 @@ Donations are completely optional and never unlock anything.
 - **Free to use** for personal or commercial purposes, forever.
 - **Free to copy, change and share** the code, as long as the licence notice stays with it ([MIT licence](LICENSE)).
 - **Your data is yours.** It stays in your browser and, if you choose, in your own Google Drive. Finwise has no servers, no Finwise accounts and no tracking.
-- **Privacy:** see the [privacy policy](PRIVACY.md).
+- **Privacy:** see the [privacy policy](https://shrinivasjoshi-github.github.io/finwise/privacy.html).
 - **No warranty, no liability, not financial advice.** See the [Disclaimer](#%EF%B8%8F-disclaimer) below.
 
 ## 🎨 The logo
