@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 — Google Drive sign-in is on
+
+- **Sign in with Google** now works: keep your budget in the *Finwise* folder of your own Google Drive and use it on any computer
+- Privacy policy published at https://shrinivasjoshi-github.github.io/finwise/privacy.html
+- Settings → Security explains where your data lives and what Google Drive access Finwise has
+- Removed leftovers of the desktop version (second backup folder setting, old desktop texts); the v0.1.0 desktop installers are no longer offered
+- Requirements and architecture documents updated for the web app
+
+
 ## 0.2.0 — Finwise becomes a web app
 
 **Use it anywhere, nothing to install**
@@ -18,7 +27,7 @@
 - Older years and backups load from Drive only when needed
 
 **Removed**
-- Desktop installers (.dmg, .exe, AppImage). The v0.1.0 downloads stay on the Releases page but are no longer updated
+- Desktop installers (.dmg, .exe, AppImage) and the Electron desktop shell
 
 
 ## 0.1.0 — first release

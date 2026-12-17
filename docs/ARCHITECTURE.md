@@ -1,4 +1,4 @@
-# Architecture: how the app stores data (v0.2)
+# Architecture: how the app stores data
 
 Goal: data is **safe, private, fast**, and the app stays light over the years, because **each calendar year gets its own database file**. When you choose an older year, the app opens that file on demand.
 
@@ -6,7 +6,7 @@ Goal: data is **safe, private, fast**, and the app stays light over the years, b
 
 ## 1. Where things live (v0.2: web app)
 
-> v0.1 was an Electron desktop app. Unsigned desktop installers are blocked by macOS Gatekeeper and Windows Smart App Control, and signing costs money every year, so from v0.2 Finwise is a **web app (PWA)** served free from GitHub Pages. The data model below is unchanged; only where the files are kept changed.
+> v0.1 was a desktop app with installers. Unsigned installers are blocked by macOS Gatekeeper and Windows Smart App Control, and signing costs money every year, so from v0.2 Finwise is a **web app (PWA)** served free from GitHub Pages. The data model below is unchanged; only where the files are kept changed.
 
 | What | Where | In git? |
 |------|-------|---------|
@@ -89,20 +89,13 @@ Nothing is asked. It takes about a second.
 - `manifest.json` in every export/backup carries a **format version + checksum**. Newer app versions always read older files. A damaged file is reported, never half-imported.
 - Before any destructive action (replace year, restore backup, delete budget) the app takes an automatic backup first.
 
-## 8. App lock and encryption (when enabled)
+## 8. App lock and encryption (planned)
 
-```
-4-digit PIN ──unlocks──► key stored in macOS Keychain / Windows Credential Manager
-                                │
-                                ▼
-                 random 256-bit data key ──encrypts──► main.sqlite + years/*.sqlite (SQLCipher)
-```
+The original plan (v0.1) kept the data key in the macOS Keychain / Windows Credential Manager. A web app has neither, so the lock will be redesigned for the browser:
 
-- The **data key** is random and long, so the files are strong even though the PIN is short. The PIN only guards the key on *this* computer.
-- **Forgot PIN:** the computer login (Touch ID / Windows Hello / password) proves it's you, then you set a new PIN. The data key doesn't change.
-- **Copied files are useless elsewhere:** without this computer's keychain they can't be opened.
-- **Backups and exports** are encrypted with the **6-digit master PIN** instead of the keychain key, so they restore on any computer. The master PIN can also reset a forgotten app PIN.
-- **Disable app lock:** asks for the PIN, then rewrites the files unencrypted.
+- a **random 256-bit data key** encrypts the SQLite files in browser storage (Web Crypto, AES-GCM), so the files stay strong even with a short PIN;
+- the key is wrapped with a key derived from the **PIN** (and separately from the **6-digit master PIN** for recovery and for backups that restore anywhere), or unlocked with a **passkey** (Touch ID / Windows Hello);
+- the optional **Drive password** that already exists (§11) protects the Google Drive copy today.
 
 ## 9. Honest trade-off
 
@@ -115,21 +108,16 @@ The cost is a little extra logic (opening snapshots, cross-year transfers, month
 
 ---
 
-## 10. Implementation notes (v0.1)
+## 10. Implementation notes
 
-**SQLite engine: sql.js (WebAssembly) instead of a native module.**
-The plan named `better-sqlite3`. v0.1 uses [sql.js](https://github.com/sql-js/sql.js), SQLite compiled to WebAssembly, because:
-
-- there is **no native code to rebuild** for each Electron version, CPU (Apple Silicon / Intel) and OS, so the macOS universal and Windows builds are simple and reliable;
-- the same code runs in **tests** (Node) and in a **browser preview** (`npm run dev:web`), which makes the UI easy to check.
-
-How it works:
+**SQLite engine: sql.js (WebAssembly).** SQLite compiled to WebAssembly runs the same way in the browser and in the tests (Node), with no native code to build.
 
 | Layer | Where | Job |
 |---|---|---|
-| `src/core/` | renderer (and tests) | Budget maths, the year files, export/import, backups. Data is held in memory while the app runs and written back as SQLite files. |
-| `electron/main.ts` | main process | Only reads and writes **bytes** inside the data folder (paths outside it are refused). Every write goes to a temp file, is flushed to disk, then renamed, so a crash never leaves half a file. |
-| `electron/preload.ts` | bridge | Exposes just those file functions and the Save/Open dialogs. The page has no Node.js access (`contextIsolation`, `sandbox`, strict Content-Security-Policy). |
+| `src/core/` | browser and tests | Budget maths, the year files, export/import, backups, sync logic. Data is held in memory while the app runs and written back as SQLite files. |
+| `src/platform/idb.ts` | browser | Stores the files in IndexedDB (always available, no prompts). |
+| `src/platform/drive.ts`, `folder.ts` | browser | Google Drive API and the optional local folder (see §11). |
+| `src/sw.js` | service worker | Caches the app for offline use and detects new versions. |
 
 Saving: every change marks `main.sqlite` and/or the affected `years/<year>.sqlite` as dirty; they are written about 250 ms later (autosave). Only changed files are rewritten.
 
@@ -137,10 +125,9 @@ Trade-off: the whole of a loaded year lives in memory. A household's year (a few
 
 **Money** is stored as whole numbers of the smallest unit (paise / cents), never as floating point.
 
-**Encryption (v0.2)** will need an encrypted SQLite build for WebAssembly or file-level encryption of the `.sqlite` bytes before they are written; the file layout above does not change.
+**Encryption at rest in the browser** (app lock) is still planned; the optional Drive password (§11) already encrypts the Drive copy.
 
-
-## 11. Google Drive sync (v0.2)
+## 11. Google Drive sync
 
 Code: `src/core/sync.ts` (logic, no browser APIs, fully unit-tested with an in-memory Drive) and `src/platform/drive.ts` (Drive REST API + Google Identity Services).
 

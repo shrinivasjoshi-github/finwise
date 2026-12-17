@@ -1,5 +1,5 @@
 /**
- * Minimal file access the core needs. Paths are relative to the app's data folder and use "/".
+ * Minimal file access the core needs. Paths are relative to Finwise's storage root and use "/".
  * The app keeps files in the browser (IndexedDB), wrapped by SyncedFileStore for Google Drive;
  * tests use an in-memory map.
  */
