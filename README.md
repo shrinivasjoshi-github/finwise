@@ -17,7 +17,7 @@ Your data stays with you: in your browser, and in **your own Google Drive** if y
 
 > **Use at your own risk.** Finwise is free software provided as is, with no warranty. Please read the [Disclaimer](#%EF%B8%8F-disclaimer) before relying on it.
 
-> Status: **v0.2.** Finwise is now a web app with optional Google Drive sync. Expect rough edges. See the [Roadmap](#%EF%B8%8F-roadmap).
+> Status: **v0.2.** Finwise is a web app with optional Google Drive sync. Expect rough edges. See the [Roadmap](#%EF%B8%8F-roadmap).
 
 ---
 

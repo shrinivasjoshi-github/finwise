@@ -423,8 +423,10 @@ function Security() {
     <>
       <h2>Security</h2>
       <div className="scard">
-        <Row title="App lock (4-digit PIN)" desc="Coming in v0.2: lock screen, encrypted files, 6-digit master PIN for recovery and encrypted backups."><span className="pill warn">v0.2</span></Row>
-        <Row title="Where your data lives" desc="Only on this computer, in the data folder shown under Data & backups. Finwise has no servers, no account and no bank connection." ><span className="pill pos">local only</span></Row>
+        <Row title="Where your data lives" desc="In this browser, and only if you choose: your own Google Drive, a local folder, or backup files you download. Finwise has no server, no Finwise account and no bank connection. See Data & backups."><span className="pill pos">yours only</span></Row>
+        <Row title="Google Drive permission" desc="Finwise asks only for access to the files it creates itself. It cannot see anything else in your Drive."><span className="pill pos">files it creates</span></Row>
+        <Row title="Password for the Drive copy" desc="Optional. Turn it on in Data & backups to encrypt everything before it is uploaded to Google Drive."><span /></Row>
+        <Row title="App lock (PIN)" desc="Planned for a later version: a lock screen when Finwise opens. Until then, anyone using your computer and browser can open Finwise."><span className="pill warn">planned</span></Row>
       </div>
     </>
   );
@@ -474,7 +476,7 @@ function About() {
         <Row title="Report a bug or request a feature" desc="Opens GitHub Issues. Never paste your budget data there."><button className="btn" onClick={() => platform.openExternal(REPO_URL + '/issues/new/choose')}>Open</button></Row>
         <Row title="Licence" desc="MIT — free to use, change and share."><button className="btn" onClick={() => platform.openExternal(REPO_URL + '/blob/main/LICENSE')}>View</button></Row>
         <Row title="Disclaimer" desc="Provided as is, without warranty. Not financial advice. Keep your own backups. The authors are not responsible for any loss."><span /></Row>
-        <Row title="Credits" desc="Inspired by Actual Budget (MIT). Fonts: Inter and Carlito (SIL Open Font Licence). Built with Electron, React, sql.js, fflate and Papa Parse. Designed and coded with help from Claude (Anthropic)."><span /></Row>
+        <Row title="Credits" desc="Inspired by Actual Budget (MIT). Fonts: Inter and Carlito (SIL Open Font Licence). Built with React, Vite, sql.js, fflate and Papa Parse. Designed and coded with help from Claude (Anthropic)."><span /></Row>
       </div>
     </>
   );

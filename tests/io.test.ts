@@ -177,8 +177,8 @@ describe('backups', () => {
   it('keeps 30 daily backups and makes a yearly backup at rollover', async () => {
     const fs = new MemoryFileStore();
     const { s } = await sample(fs);
-    for (let d = 1; d <= DAILY_KEEP + 5; d++) await dailyBackup(s, undefined, `2026-11-${String(d).padStart(2, '0')}`);
-    expect(await dailyBackup(s, undefined, '2026-11-35')).toBe(false);
+    for (let d = 1; d <= DAILY_KEEP + 5; d++) await dailyBackup(s, `2026-11-${String(d).padStart(2, '0')}`);
+    expect(await dailyBackup(s, '2026-11-35')).toBe(false);
     const list = await listBackups(s);
     expect(list.filter((b) => b.kind === 'daily').length).toBe(DAILY_KEEP);
     expect(list[0].name).toBe('2026-11-35.zip');

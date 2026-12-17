@@ -94,7 +94,6 @@ export interface Settings {
   hideDecimals: boolean;
   dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD';
   budgetType: BudgetType;
-  secondBackupDir: string;
   lockedYears: number[];
   dashboard: DashboardWidget[];
 }
@@ -123,7 +122,6 @@ export const DEFAULT_SETTINGS: Settings = {
   hideDecimals: true,
   dateFormat: 'DD/MM/YYYY',
   budgetType: 'envelope',
-  secondBackupDir: '',
   lockedYears: [],
   dashboard: DEFAULT_DASHBOARD,
 };

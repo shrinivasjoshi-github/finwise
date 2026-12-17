@@ -1,14 +1,18 @@
-# Requirements (v0.8)
+# Requirements (v0.9)
 
-> **Update (v0.2):** Finwise is now delivered as a free web app with optional Google Drive sync instead of desktop installers (unsigned installers are blocked by macOS and Windows). See [ARCHITECTURE.md §1 and §11](ARCHITECTURE.md).
->
-> This is the planning document Finwise v0.1 was built from. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](../CHANGELOG.md).
-> App name: **Finwise** (financial + wisdom). The display name can change later: the app uses a fixed internal ID, see REPO-6.
+> This is Finwise's planning document. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](../CHANGELOG.md).
+> App name: **Finwise** (financial + wisdom). The display name can change later, see REPO-6.
 
-**What it is:** a desktop budgeting app for macOS and Windows, built from scratch.
+**What it is:** a free budgeting **web app** for Mac and Windows (any modern browser), built from scratch. Nothing to install; it can be installed from the browser as an app, works offline, and can keep its data in the user's own Google Drive.
 It combines:
 - **Actual Budget's** capabilities (envelope budgeting, accounts, rules, schedules, reports, imports), and
 - the core logic of the author's earlier personal finance spreadsheet tool: a monthly budget split into **Needs / Wants / Investment** percentages, with category-level planned vs. actual, recurring tracking and analysis tabs.
+
+**What changed in v0.9** (after v0.1 shipped as a desktop app):
+- **Delivery changed from desktop installers to a web app (PWA) on GitHub Pages.** Unsigned `.dmg`/`.exe` installers were blocked by macOS Gatekeeper and Windows 11 Smart App Control; signing costs money every year, and asking users to change security settings is not acceptable. Electron and the installers were removed (G2, §6, §9).
+- **Storage:** browser storage first, plus optional **Google Drive sync** (`drive.file` permission only), optional local folder (Chrome/Edge) and backup download. Replaces the desktop data folder and "second backup location" (DAT-1, DAT-3b, new DAT-7).
+- **Updates:** version-based. A `v*` tag publishes; open copies show "A new version is ready → Reload" (PLT-5).
+- App lock requirements stay, but the Keychain / computer-login parts must be redesigned for the browser (DAT-5a, DAT-5b).
 
 **What changed in v0.8**: app named **Finwise** with a logo (`assets/`); README gets "How Finwise was made" (built with Claude) and a full **Disclaimer** (REPO-10, REPO-11).
 
@@ -58,11 +62,11 @@ Priority key: **P0** = first release (v0.1) · **P1** = next · **P2** = later �
 
 | ID | Goal |
 |----|------|
-| G1 | **Local-first, private.** Everything works offline. Data stays on your computer. No account, no cloud. |
-| G2 | **Installable on macOS and Windows**: download an installer from GitHub Releases, install it like any normal app. |
+| G1 | **Local-first, private.** Everything works offline. Data stays with the user: in the browser, and optionally in **their own** Google Drive. No Finwise server, no Finwise account. |
+| G2 | **Usable on Mac and Windows with no installer and no security warnings**: open a link; optionally install it as an app from the browser. Free to publish and free to use. |
 | G3 | **Open source on GitHub** with README, license and build instructions. |
 | G4 | **Actual-level budgeting** (Section 3) **+ Needs/Wants/Investment logic** (Section 4). |
-| G5 | Replace the old browser-based tool and remove its workarounds (`file://` loading, folder-permission prompts, self-modifying `finance.js`). A real desktop app reads and writes its own files directly. |
+| G5 | Replace the old browser-based tool and remove its workarounds (`file://` loading, folder-permission prompts, self-modifying `finance.js`). Finwise saves automatically to browser storage and Google Drive, with no permission prompts. |
 
 ## 2. Non-goals
 
@@ -201,7 +205,7 @@ Default dashboard for a new file: W1, W2, W3, W4, W5, W6, W8, W10.
 ### 3.9 Data, backup and security
 | ID | Requirement | P |
 |----|-------------|---|
-| DAT-1 | Data is stored in **SQLite** in the app's data folder (Mac: `~/Library/Application Support/Finwise`, Windows: `%APPDATA%\Finwise`). The folder can be moved (e.g. into OneDrive/iCloud) in Settings → Data. Full design: [ARCHITECTURE.md](ARCHITECTURE.md). | P0 |
+| DAT-1 | Data is stored as **SQLite** files, always first in the **browser's own storage** (IndexedDB), which works offline in every browser without prompts. The browser is asked to keep it permanently. Full design: [ARCHITECTURE.md](ARCHITECTURE.md). | P0 |
 | DAT-1a | **One database file per calendar year** (`years/2026.sqlite`) plus one shared file (`main.sqlite`: accounts, categories, payees, plans, opening balances, monthly summaries). Only the shared file and the current year are loaded. | P0 |
 | DAT-1b | **Automatic rollover** at the first launch on/after 1 January: yearly backup → opening balances for the new year → new year file. No questions asked; a one-line notice. | P0 |
 | DAT-1c | **Older years open on demand** from the Year ▾ menu. Late entries into a past year are allowed, and the next year's opening balances are recalculated automatically. Optional **Lock year** makes a year read-only. | P0 / P1 (lock) |
@@ -209,20 +213,25 @@ Default dashboard for a new file: W1, W2, W3, W4, W5, W6, W8, W10.
 | DAT-2 | **Autosave on every change.** No Save button, no folder-permission prompts, no "unsaved changes" risk (old tool §4 problems go away). | P0 |
 | DAT-3 | **Automatic backups**: on close and daily, keep the last 30. Restore from a list. | P0 |
 | DAT-3a | **Yearly backup**: at the first open after a year ends (and also via "Back up now"), create a **full-file year-end backup** (e.g. `Year-end 2026`). Year-end backups are **never auto-deleted**. The app also offers to **save a copy where you choose** (Save As). This is a safety copy only; the app's own database stays the main store. | P0 |
-| DAT-3b | **Second backup location**: Settings → Data → "Also copy backups to…" a folder you choose (OneDrive, Google Drive, iCloud, USB). Daily and yearly backups go there too, so a dead laptop or reinstalled OS doesn't lose data. | P0 |
-| DAT-3c | **Backup reminder**: if no backup has reached the second location in 30 days, show a gentle banner. | P1 |
+| DAT-3b | **Copies outside the browser**: Google Drive (DAT-7), a **local folder** the user picks (Chrome and Edge only; Safari, Firefox and Brave don't allow it) and a one-click **Download backup** that works everywhere. Backups are stored with the data, so they reach Drive and the folder too. | P0 |
+| DAT-3c | **Backup reminder**: if there is no Drive copy and no local folder, the sidebar reminds the user weekly to download a backup. | P0 |
 | DAT-3d | **Restore on a fresh install**: the welcome screen offers "Restore from backup / Import file", which accepts a backup, a full export or a year export. | P0 |
-| DAT-3e | Uninstalling or updating the app **never deletes data** (it lives outside the app). | P0 |
+| DAT-3e | Updating the app **never touches data**. Clearing the browser's site data deletes the browser copy, so the app explains this and recommends Drive or a backup. | P0 |
 | DAT-4 | Money stored as whole paise (integers), never decimals, so totals never drift. | P0 |
 | DAT-5 | **App lock** (Settings → Security): **Enable / Disable**, **Set PIN**, **Change PIN**, **Reset PIN**. PIN = **4 digits**. Off by default. | P1 |
-| DAT-5a | **Lock screen + encrypted files.** With app lock on, all database files are encrypted (SQLCipher, AES-256). The encryption key is random and stored in **macOS Keychain / Windows Credential Manager**, and the PIN is needed to use it. Copying the data folder to another computer gives unreadable files. | P1 |
-| DAT-5b | **Forgot PIN → Reset PIN** by confirming your **computer login** (Touch ID / Mac password on macOS; Windows Hello / Windows password on Windows), then set a new PIN. No master PIN or recovery code. | P1 |
+| DAT-5a | **Lock screen + encrypted files.** With app lock on, all database files are encrypted (SQLCipher, AES-256). *To be redesigned for the web app:* there is no Keychain or Credential Manager in a browser, so the key must come from the PIN/master PIN (or a passkey). | P1 |
+| DAT-5b | **Forgot PIN → Reset PIN.** *To be redesigned for the web app:* a browser cannot ask for the computer login directly; options are the master PIN (DAT-5f) or a passkey (Touch ID / Windows Hello via WebAuthn). | P1 |
 | DAT-5c | **Auto-lock after inactivity**: default **5 minutes**; options 1 / 5 / 15 / 30 / 60 minutes / **Never**. Also locks when the computer sleeps or the screen locks. | P1 |
 | DAT-5d | Wrong PIN 5 times → wait 30 seconds before trying again (grows with further failures). | P1 |
 | DAT-5e | **Disable app lock**: asks for the PIN, then decrypts the files back to normal. | P1 |
 | DAT-5f | **Master PIN (6 digits)**, set together with the app PIN. Backups and exports are encrypted with it, so they **restore on any computer** with the master PIN. It can also reset a forgotten app PIN. | P1 |
 | DAT-5g | Two numbers only: **app PIN 4 digits** (daily unlock), **master PIN 6 digits** (backups, exports, recovery). Short PINs are a deliberate simplicity choice: they keep out casual access, not a determined attacker with the files (same trade-off as the old tool §4.9). | P1 |
 | DAT-6 | Deletes always ask to confirm (old tool §9). | P0 |
+| DAT-7 | **Google Drive sync (optional).** Sign in with Google; Finwise uses only the `drive.file` permission (it sees only files it creates) and keeps everything in a visible **Finwise** folder in the user's My Drive. Changes upload a few seconds after each edit; offline changes upload when the connection returns. | P0 |
+| DAT-7a | **Two computers:** if the same budget changed on both since the last sync, nothing is overwritten; the user chooses which version to keep (a backup is made first). | P0 |
+| DAT-7b | **New computer:** sign in and the budgets appear. The current and previous year download at once; older years and backups download only when opened. | P0 |
+| DAT-7c | **Optional Drive password:** files are encrypted in the browser (PBKDF2 + AES-GCM-256) before upload; other computers ask for the password once. A forgotten password cannot be recovered. | P1 |
+| DAT-7d | Users without Google simply use the browser copy plus backups (DAT-3b). | P0 |
 
 ### 3.10 Look and feel: follows Actual's theme
 Values taken from Actual's public source (`palette.ts`, `colors.ts`, `styles.ts`).
@@ -318,16 +327,17 @@ This section was intentionally removed.
 
 ---
 
-## 6. Platform, installers and distribution
+## 6. Platform and distribution
 
 | ID | Requirement | P |
 |----|-------------|---|
-| PLT-1 | **macOS** installer `.dmg`, works on Apple Silicon and Intel, macOS 12+. | P0 |
-| PLT-2 | **Windows** installer `.exe` (Windows 10/11, 64-bit). | P0 |
-| PLT-3 | Installers are **built automatically by GitHub Actions** when a version tag (e.g. `v0.1.0`) is pushed, and attached to a **GitHub Release**. | P0 |
-| PLT-4 | Works **without code signing** at first (users click past one OS warning). Signing added later if you decide to pay for it. | ? (Q5) |
-| PLT-5 | "Check for updates" (notify when a newer GitHub Release exists); later, auto-install updates. | P1 / P2 |
-| PLT-6 | Linux AppImage. | ? (Q6) |
+| PLT-1 | **Web app (PWA)** published free on **GitHub Pages**: works in Chrome, Edge, Brave, Safari and Firefox on Mac and Windows. Installable from the browser (own icon and window). | P0 |
+| PLT-2 | **Works offline**: a service worker caches the app; the data is local (DAT-1). | P0 |
+| PLT-3 | **Publishing is version-based**: pushing a `v*` tag (e.g. `v0.2.1`) runs tests, deploys to GitHub Pages and creates a **GitHub Release** whose notes start with the app link. Pushing to `main` alone only runs the tests. | P0 |
+| PLT-4 | **No code signing and no security warnings**: nothing is downloaded or installed, so macOS Gatekeeper and Windows Smart App Control are not involved. | P0 |
+| PLT-5 | **Updates**: open copies detect a newly published version and show "A new version of Finwise is ready → Reload". | P0 |
+| PLT-6 | **Phones**: the app opens on phones, but phone-friendly screens are a later step. | P2 |
+| PLT-7 | **Optional later:** a free Microsoft Store listing for Windows users who want a full app (Microsoft signs Store apps). | ? |
 
 ## 7. Repository
 
@@ -336,9 +346,9 @@ This section was intentionally removed.
 | REPO-7 | **Feedback channels**: GitHub Issues with two forms (Bug report, Feature request; `.github/ISSUE_TEMPLATE/*.yml`), GitHub **Discussions** for questions, `SECURITY.md` for private security reports. README has a "Bugs, ideas and questions" section. | P0 |
 | REPO-8 | **Donations**: README "Support the project" section + About button + `.github/FUNDING.yml` (shows GitHub's ♥ Sponsor button on the repo). Optional; never unlocks anything; no in-app nagging. Platform: see Q27. | P0 |
 | REPO-9 | README **Terms of use** in plain words: free for personal and commercial use, MIT licence, your data stays local, no warranty, not financial advice. | P0 |
-| REPO-10 | **Branding**: Finwise logo in `assets/` (`logo.svg` icon; `logo-wordmark-light.svg` / `-dark.svg`). The app icon (`.icns` for Mac, `.ico` for Windows) is generated from `logo.svg` at build time. Shown in the sidebar, lock screen, About and the README. | P0 |
-| REPO-11 | README: **How Finwise was made** (idea from general practice + the author's experience; inspired by Actual; design and code co-developed with Claude) and a **Disclaimer**: as-is, no warranty, no liability for data loss, wrong numbers or decisions, not financial advice, the user is responsible for checking and backups, PIN security limits, AI-assisted code. The installer/first launch shows a one-line link to it. | P0 |
-| REPO-6 | **Renaming the app later is safe**: the app has a fixed internal ID (e.g. `io.github.shrinivasjoshi-github.finwise`) used for the data folder, settings and installer identity. The **display name** (window title, menu, installer name) can change any time without moving data. A GitHub repo rename keeps working because GitHub redirects old links. | P0 |
+| REPO-10 | **Branding**: Finwise logo in `assets/` (`logo.svg` icon; `logo-wordmark-light.svg` / `-dark.svg`). The app icons for the web app (`public/icons/`, 192 and 512 px plus an Apple touch icon) are made from `logo.svg`. Shown in the sidebar, lock screen, About and the README. | P0 |
+| REPO-11 | README: **How Finwise was made** (idea from general practice + the author's experience; inspired by Actual; design and code co-developed with Claude) and a **Disclaimer**: as-is, no warranty, no liability for data loss, wrong numbers or decisions, not financial advice, the user is responsible for checking and backups, PIN security limits, AI-assisted code. The About page links to it. | P0 |
+| REPO-6 | **Renaming the app later is safe**: browser storage and the Drive files are identified by fixed internal keys (`finwise` storage, `fw*` file properties), not by the display name, so the name can change without moving data. A repo rename changes the web address, so it needs a redirect page. | P0 |
 | REPO-1 | Public GitHub repo: `README.md`, `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, issue templates. | P0 |
 | REPO-2 | **Personal data is never committed.** The repo lives in its own folder, separate from your data files (see Q3). `.gitignore` blocks `*.json` data, `*.xlsx` and backups. | P0 |
 | REPO-3 | CI on every push: lint, type-check, tests, build. | P0 |
@@ -348,11 +358,11 @@ This section was intentionally removed.
 
 | ID | Requirement |
 |----|-------------|
-| NFR-1 | **No telemetry, no network calls** except the optional update check. |
+| NFR-1 | **No telemetry.** The only network traffic is loading the app from GitHub Pages and, if the user signs in, Google sign-in and the Google Drive API. A Content Security Policy enforces this. |
 | NFR-2 | Opens a file with 50,000 transactions in under 2 seconds; typing in the table has no lag. |
 | NFR-3 | No data loss on crash or power cut (SQLite transactions + backups). |
 | NFR-4 | Tests for all money and bucket maths (§4) and every importer. |
-| NFR-5 | Installer under ~150 MB. |
+| NFR-5 | The whole app stays small (about 2–3 MB) so it opens quickly. |
 
 ## 9. Proposed tech stack (my recommendation, Q4)
 
@@ -360,8 +370,9 @@ This section was intentionally removed.
 |------|--------|-----|
 | Language | **TypeScript** | One language for everything; close to your old JS tool. |
 | UI | **React** | Largest ecosystem; Actual uses it too. |
-| Desktop shell | **Electron** + electron-builder | Most reliable way to produce `.dmg` and `.exe` from GitHub Actions. Larger download (~100 MB) than Tauri, but no Rust needed. |
-| Database | **SQLite** (better-sqlite3) | One file per budget; fast; reliable. |
+| Delivery | **Web app (PWA)** on GitHub Pages, built with Vite | Free, no installer, no signing, automatic updates. (v0.1 used Electron; dropped in v0.2.) |
+| Database | **SQLite** via sql.js (WebAssembly) | Same files in the browser and in tests; one file per year. |
+| Sync | **Google Drive API** + Google Identity Services | The user's own storage; no Finwise server. |
 | Charts | Recharts | Simple React charts. |
 | Tests | Vitest + Playwright | Unit + UI tests. |
 
@@ -369,6 +380,7 @@ This section was intentionally removed.
 
 | Version | Contents |
 |---------|----------|
-| **v0.1** | Budget files · all accounts with on/off-budget · transactions, transfers, splits, undo · Needs/Wants/Investment plan + 3-month envelope budget page · Recurring button · Settings (General/currency, Budget plan, Categories, Display, Data, About) · CSV/Excel import with duplicates · report dashboard with widgets W1–W6, W8, W10 · full + year-wise export/import · **import from Actual** · yearly database files with automatic rollover · daily + yearly backups with second location · Mac + Windows installers on GitHub Releases |
-| v0.2 | Rules, schedules, reconcile, widgets W7, W9, W11–W13, full-size widget view, OFX/QIF, Actual CSV import, Lock year, update check, app lock (if Q10 = yes) |
+| **v0.1** ✅ shipped | Budget files · all accounts with on/off-budget · transactions, transfers, splits, undo · Needs/Wants/Investment plan + 3-month envelope budget page · Recurring button · Settings (General/currency, Budget plan, Categories, Display, Data, About) · CSV/Excel import with duplicates · report dashboard with widgets W1–W6, W8, W10 · full + year-wise export/import · **import from Actual** · yearly database files with automatic rollover · daily + yearly backups with second location · Mac + Windows installers (since replaced by the web app) |
+| **v0.2** ✅ shipped | Web app (PWA) on GitHub Pages · offline · automatic updates · Google Drive sync with conflict handling · optional Drive password · local folder copy · backup reminder |
+| Next | Rules, schedules, reconcile, widgets W7, W9, W11–W13, full-size widget view, OFX/QIF, Actual CSV import, Lock year, update check, app lock (if Q10 = yes) |
 | v0.3 | Widgets W14–W16, multiple dashboards, privacy mode, command palette, bucket colour editing |
