@@ -1,58 +1,70 @@
+# Push a version tag (e.g. `npm version patch && git push --follow-tags`) to publish Finwise:
+# tests run, the web app is built and deployed to GitHub Pages, and a GitHub Release with the link is created.
+# Open copies of Finwise then show "A new version of Finwise is ready → Reload".
 name: Release
-# Push a tag like v0.1.0 to build installers and attach them to a GitHub Release.
-# v0.x versions are published as pre-releases (for testing).
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 permissions:
   contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            args: --mac
-          - os: windows-latest
-            args: --win
-          - os: ubuntu-latest
-            args: --linux
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
+      - name: Tag must match package.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Build installer
-        run: npx electron-builder ${{ matrix.args }} --publish never
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-      - uses: actions/upload-artifact@v4
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      - uses: actions/upload-pages-artifact@v4
         with:
-          name: finwise-${{ matrix.os }}
-          path: |
-            release/*.dmg
-            release/*.exe
-            release/*.AppImage
-          if-no-files-found: error
-  publish:
+          path: dist
+  deploy:
     needs: build
-    # Publish whatever installers were built, even if one platform failed.
-    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+  release:
+    needs: deploy
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: out
-          merge-multiple: true
+      - uses: actions/checkout@v5
+      - name: Write release notes
+        run: |
+          URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          {
+            echo "## ▶ Open Finwise: **$URL**"
+            echo
+            echo "Nothing to download or install. Works in Chrome, Edge, Brave, Safari and Firefox on Mac and Windows."
+            echo
+            echo "**Install as an app (optional):** Chrome / Edge / Brave: click the *Install* icon in the address bar. Safari on Mac: *File → Add to Dock*."
+            echo
+            echo "**Already using Finwise?** It updates itself: click **Reload** when it says *A new version of Finwise is ready*. Your data is not touched."
+            echo
+            echo "### What's new"
+            awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## "v" " {on=1; next} on && /^## / {exit} on {print}' CHANGELOG.md
+          } > notes.md
       - uses: softprops/action-gh-release@v2
         with:
-          draft: false
-          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
-          generate_release_notes: true
-          files: out/*
+          name: Finwise ${{ github.ref_name }}
+          body_path: notes.md
+          make_latest: true

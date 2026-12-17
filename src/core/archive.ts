@@ -4,7 +4,7 @@ import { BudgetStore, BudgetInfo, FORMAT_VERSION } from './store';
 import { FileStore, enc, dec } from './files';
 import { uid } from './types';
 
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0';
 
 export interface Manifest {
   app: 'Finwise';

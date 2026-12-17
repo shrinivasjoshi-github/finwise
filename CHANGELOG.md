@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.0 — Finwise becomes a web app
+
+**Use it anywhere, nothing to install**
+- Finwise now runs in the browser at https://shrinivasjoshi-github.github.io/finwise/ (Chrome, Edge, Brave, Safari, Firefox; Mac and Windows)
+- Install as an app from the browser; works offline
+- Automatic updates: "A new version of Finwise is ready → Reload"
+- The app is about 2 MB instead of 120–210 MB installers, with no macOS or Windows security warnings
+
+**Your data**
+- Always saved in the browser first (works offline); the browser is asked to keep it permanently
+- Optional **Google Drive sync** to a *Finwise* folder in your own Drive (permission limited to files Finwise creates); use the same budget on several computers
+- Changes made on two computers are detected; you choose which version to keep
+- Optional password protection of the Drive copy (encrypted in the browser)
+- Optional local folder copy (Chrome and Edge)
+- Weekly reminder to download a backup when no other copy exists
+- Older years and backups load from Drive only when needed
+
+**Removed**
+- Desktop installers (.dmg, .exe, AppImage). The v0.1.0 downloads stay on the Releases page but are no longer updated
+
+
 ## 0.1.0 — first release
 
 **Budgeting**

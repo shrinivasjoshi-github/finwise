@@ -1,6 +1,6 @@
 /**
  * Minimal file access the core needs. Paths are relative to the app's data folder and use "/".
- * Electron implements this with the real file system (atomic writes); the browser preview uses IndexedDB;
+ * The app keeps files in the browser (IndexedDB), wrapped by SyncedFileStore for Google Drive;
  * tests use an in-memory map.
  */
 export interface FileStore {
@@ -11,8 +11,16 @@ export interface FileStore {
   list(dir: string): Promise<string[]>;
 }
 
-export class MemoryFileStore implements FileStore {
+/** A FileStore that can also list every file it holds (needed for syncing). */
+export interface LocalFileStore extends FileStore {
+  keys(): Promise<string[]>;
+}
+
+export class MemoryFileStore implements LocalFileStore {
   files = new Map<string, Uint8Array>();
+  async keys() {
+    return [...this.files.keys()].sort();
+  }
   async read(p: string) {
     const f = this.files.get(p);
     return f ? f.slice() : null;

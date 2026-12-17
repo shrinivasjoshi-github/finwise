@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useApp, useFmt, useStore, useAct } from './ctx';
 import { currentBalances, totals } from '../core/budget';
 import { Account, ACCOUNT_TYPES, OFF_BUDGET_TYPES, todayISO } from '../core/types';
 import { ContextMenu, Icon, Modal } from './components';
 import { usePrefs, setPrefs } from './prefs';
-import { platform } from '../platform/platform';
+import { platform, data, useData } from '../platform/platform';
+import { exportFull } from '../core/archive';
 import logo from '../../assets/logo.svg';
 
 export const REPO_URL = 'https://github.com/shrinivasjoshi-github/finwise';
@@ -74,6 +75,7 @@ export function Sidebar() {
         <button className={!prefs.nwWithOff ? 'on' : ''} onClick={() => setPrefs({ nwWithOff: false })}>Without</button>
       </div>
       <button className="sbtn" onClick={() => setModal('new')}>+ Add account</button>
+      <DataStatus />
       <div className="sfoot">
         <span className={'saved' + (saved ? '' : ' dirty')}>{saved ? 'Saved ✓' : 'Saving…'}</span>
         <button onClick={(e) => setHelp({ x: e.clientX, y: e.clientY - 150 })} title="Help">{Icon.help}Help</button>
@@ -169,5 +171,72 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
       <div className="f"><label>Notes</label><input value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
       {err && <div className="err">{err}</div>}
     </Modal>
+  );
+}
+
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+/** Sidebar lines: Google Drive sync state, backup reminder, and "new version ready". */
+function DataStatus() {
+  const d = useData();
+  const store = useStore();
+  const { toast, go } = useApp();
+  const prefs = usePrefs();
+  const [busy, setBusy] = useState(false);
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      toast((e as Error).message, { error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const download = () => run(async () => {
+    const safe = store.settings.name.replace(/[^\w-]+/g, '-');
+    await platform.saveFile(`${safe}-full-${todayISO()}.finwise.zip`, await exportFull(store));
+    setPrefs({ lastDownload: Date.now() });
+    toast('Backup downloaded — keep it somewhere safe');
+  });
+
+  let drive: ReactNode = null;
+  if (d.account) {
+    const label: Record<string, ReactNode> = {
+      synced: 'Google Drive ✓ up to date',
+      syncing: 'Google Drive · syncing…',
+      pending: `Google Drive · ${d.pending} change${d.pending === 1 ? '' : 's'} waiting`,
+      offline: <span className="warn">Offline · {d.pending} change{d.pending === 1 ? '' : 's'} will sync later</span>,
+      conflict: <span className="warn">Google Drive · needs your choice</span>,
+      locked: <span className="warn">Google Drive · locked</span>,
+      error: <span className="warn" title={d.lastError}>Google Drive · problem — <button onClick={() => run(data.syncNow)}>retry</button></span>,
+      signin: <span className="warn">Google Drive · signed out</span>,
+      off: <span className="warn">Google Drive · not connected</span>,
+    };
+    drive = (
+      <>
+        <span>{label[d.status]}</span>
+        {(d.status === 'off' || d.status === 'signin') && <button disabled={busy} onClick={() => run(data.connectDrive)}>{busy ? 'Connecting…' : 'Connect to Google Drive'}</button>}
+      </>
+    );
+  }
+  const safeElsewhere = !!d.account || d.folder === 'active';
+  const remind = !safeElsewhere && store.tx.size > 0 && Date.now() - (prefs.lastDownload ?? 0) > WEEK;
+  return (
+    <>
+      {d.updateReady && (
+        <div className="upd"><span>A new version of Finwise is ready</span><button onClick={() => void store.flush().then(() => data.flush()).finally(data.applyUpdate)}>Reload</button></div>
+      )}
+      <div className="dstat">
+        {drive}
+        {d.folder === 'needs-permission' && <button onClick={() => run(data.reconnectFolder)}>Allow saving to folder “{d.folderName}”</button>}
+        {remind && (
+          <>
+            <span className="warn">Only saved in this browser</span>
+            <span><button disabled={busy} onClick={download}>Download a backup</button> · <button onClick={() => go({ name: 'settings', section: 'data' })}>More options</button></span>
+          </>
+        )}
+      </div>
+    </>
   );
 }
