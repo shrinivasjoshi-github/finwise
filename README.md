@@ -25,12 +25,13 @@ Your data stays with you: in your browser, and in **your own Google Drive** if y
 
 **Budgeting**
 - **Needs / Wants / Investment split**: set a monthly budget and percentages per year; every category group belongs to one bucket
-- **Two budget styles**, as in Actual Budget: **Envelope** (default; leftovers roll over, overspending comes out of next month) or **Tracking** (plan vs. spent, each month fresh)
+- **Two budget styles**: **Envelope** (default; leftovers roll over, overspending comes out of next month) or **Tracking** (plan vs. spent, each month fresh)
 - **3-month view**: the last two months and this month side by side, each with To Budget and bucket bars (spent vs. target)
-- **Month menu (⋮)** like Actual: copy last month's budget, set budgets to zero, or set them to the 3, 6 or 12 month average of what you spent
-- Each month shows Available funds, Overspent last month, Budgeted and **To Budget**, plus how Needs / Wants / Investment compare with your plan (amount and %)
+- **Month menu (⋮)**: copy last month's budget, set budgets to zero, or set them to the 3, 6 or 12 month average of what you spent
+- Months keep the same comfortable width whether you show 1, 2 or 3 of them. Each shows Available funds, Overspent last month, Budgeted and **To Budget**, plus how Needs / Wants / Investment compare with your plan (amount and %)
 - Categories are listed **alphabetically** within each group (numbers sort naturally: D2 before D10)
 - **Recurring** button: rent, EMIs, SIPs and bills by month, showing paid, missed and due
+- **Click a Spent amount** on the Budget page to see that category's transactions for the month and add a new one with the category and month already filled in
 - Quick edits on the Budget page (right-click or ⋯): rename, move, hide, set planned amount, mark recurring, delete
 
 **Accounts and transactions**
@@ -203,7 +204,7 @@ The logo was **created with AI** (Claude) for this project. It needs **no credit
 ## 💡 How Finwise was made
 
 - **The idea** comes from general, widely used budgeting practice (the Needs / Wants / Investment split and envelope budgeting) and from the author's own experience of managing a household budget over the years.
-- **Feature inspiration:** [Actual Budget](https://actualbudget.org/). Finwise is an independent project, shares no code with Actual and is not affiliated with it.
+- **Inspired by** [Actual Budget](https://actualbudget.org/). Finwise is an independent project, shares no code with Actual and is not affiliated with it.
 - **Design and code** were created by the author **together with [Claude](https://claude.com/claude-code)**, Anthropic's AI assistant, used as a co-developer for requirements, design, code and documentation. Every change was reviewed and accepted by the author.
 - Built with React, TypeScript, Vite, [sql.js](https://github.com/sql-js/sql.js), [fflate](https://github.com/101arrowz/fflate) and [Papa Parse](https://www.papaparse.com/). Fonts: [Inter](https://rsms.me/inter/) and [Carlito](https://github.com/googlefonts/carlito) (SIL Open Font Licence).
 

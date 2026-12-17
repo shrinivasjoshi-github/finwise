@@ -75,10 +75,10 @@ main{overflow:auto;padding:0 0 40px}
 .mstrip button{border:none;background:none;padding:3px 6px;border-radius:4px;cursor:pointer;color:var(--text2);font-size:12px}
 .mstrip button.in{background:var(--accentsub);color:var(--accenttext);font-weight:600}
 .mstrip button.cur{text-decoration:underline}
-.bwrap{margin:0 24px;background:var(--card);border-radius:8px;box-shadow:var(--shadow);overflow:auto}
+.bwrap{margin:0 auto;width:calc(100% - 48px);background:var(--card);border-radius:8px;box-shadow:var(--shadow);overflow:auto}
 table.bg{border-collapse:collapse;width:100%;min-width:900px;table-layout:fixed}
 .bg th,.bg td{padding:4px 10px;border-bottom:1px solid var(--border);height:30px;overflow:hidden;text-overflow:ellipsis}
-.bg col.name{width:230px}
+.bg col.name{width:300px}
 .bg .mstart{border-left:1px solid var(--line)}
 .mhead td{background:var(--hover);vertical-align:top;padding:10px 8px;height:auto}
 .mhead td:first-child{vertical-align:bottom}
@@ -115,6 +115,8 @@ tr.ct:hover .more,tr.gp:hover .more{visibility:visible}
 .bud:hover,.bud:focus{border-color:var(--line);background:var(--input);outline:none}
 .bal{display:inline-block;text-align:right;padding:1px 7px;border-radius:10px}
 .bal.p{background:var(--posbg);color:var(--pos)}.bal.n{background:var(--negbg);color:var(--neg)}.bal.z{color:var(--text3)}
+.spent{border:none;background:none;color:var(--text2);cursor:pointer;padding:1px 5px;margin-right:-5px;border-radius:3px;font:inherit}
+.spent:hover{color:var(--accenttext);background:var(--accentsub);text-decoration:underline}
 .rec{font-size:10px;color:var(--text2)}
 .hidden-cat td{opacity:.45}
 
@@ -147,7 +149,10 @@ tr.ct:hover .more,tr.gp:hover .more{visibility:visible}
 
 /* ===== Reports dashboard ===== */
 .dash{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;padding:0 24px}
-.w{background:var(--card);border-radius:6px;box-shadow:var(--shadow);padding:14px 16px;min-height:150px;position:relative;cursor:grab}
+.w{background:var(--card);border-radius:6px;box-shadow:var(--shadow);padding:14px 16px;min-height:150px;position:relative;min-width:0}
+.grip{cursor:grab;color:var(--text3);font-size:14px;line-height:1;padding:2px 4px;border-radius:3px;user-select:none}
+.grip:hover{background:var(--hover);color:var(--text2)}
+.w:hover .grip{color:var(--text2)}
 .w.dragover{outline:2px dashed var(--accent)}
 .w.dragging{opacity:.4}
 .wh{display:flex;align-items:center;gap:8px;margin-bottom:10px}

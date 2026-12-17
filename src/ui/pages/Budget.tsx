@@ -17,7 +17,7 @@ export function BudgetPage() {
   const store = useStore();
   const f = useFmt();
   const act = useAct();
-  const { toast } = useApp();
+  const { toast, go } = useApp();
   const prefs = usePrefs();
   const today = todayISO();
   const [anchor, setAnchor] = useState(today.slice(0, 7));
@@ -121,7 +121,7 @@ export function BudgetPage() {
         {BUCKETS.map((b) => <span key={b} style={{ marginRight: 10 }}><i className="dot" style={{ background: COLOR_VAR[b] }} /> {BUCKET_LABEL[b]} {plan[b]}% = {f.money(Math.round((plan.monthly * plan[b]) / 100))}</span>)}
         · {tracking ? 'Tracking budget' : 'Envelope budget'}
       </div>
-      <div className="bwrap">
+      <div className="bwrap" style={{ maxWidth: 300 + months.length * 450 }}>
         <table className="bg">
           <colgroup><col className="name" />{months.map((m) => <col key={m} span={3} />)}</colgroup>
           <tbody>
@@ -239,7 +239,7 @@ export function BudgetPage() {
                           const cm = resFor(mk)?.cats[c.id];
                           if (isInc) {
                             const got = resFor(mk) ? -sum([c], mk, 'spent') : 0;
-                            return [<td key={mk + 'a'} className="mstart" />, <td key={mk + 'b'} className="num">{f.money(got)}</td>, <td key={mk + 'c'} />];
+                            return [<td key={mk + 'a'} className="mstart" />, <td key={mk + 'b'} className="num"><button className="spent" title="Show and add transactions" onClick={() => go({ name: 'all', categoryId: c.id, month: mk })}>{f.money(got)}</button></td>, <td key={mk + 'c'} />];
                           }
                           return [
                             <td key={mk + 'a'} className="num mstart">
@@ -251,7 +251,7 @@ export function BudgetPage() {
                                 }} />
                               )}
                             </td>,
-                            <td key={mk + 'b'} className="num muted">{f.money(cm?.spent ?? 0)}</td>,
+                            <td key={mk + 'b'} className="num"><button className="spent" title="Show and add transactions" onClick={() => go({ name: 'all', categoryId: c.id, month: mk })}>{f.money(cm?.spent ?? 0)}</button></td>,
                             <td key={mk + 'c'} className="num">{balPill(cm?.balance ?? 0)}</td>,
                           ];
                         })}

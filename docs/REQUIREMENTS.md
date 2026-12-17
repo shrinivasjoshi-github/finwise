@@ -1,4 +1,4 @@
-# Requirements (v0.10)
+# Requirements (v0.11)
 
 > This is Finwise's planning document. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](../CHANGELOG.md).
 > App name: **Finwise** (financial + wisdom). The display name can change later, see REPO-6.
@@ -7,6 +7,8 @@
 It combines:
 - **Actual Budget's** capabilities (envelope budgeting, accounts, rules, schedules, reports, imports), and
 - the core logic of the author's earlier personal finance spreadsheet tool: a monthly budget split into **Needs / Wants / Investment** percentages, with category-level planned vs. actual, recurring tracking and analysis tabs.
+
+**What changed in v0.11**: click a Spent amount to see and add that category's transactions (NWI-10c); wider category column and fixed month width (NWI-8a); report widgets can be moved (REP-2a).
 
 **What changed in v0.10**: Budget page made closer to Actual (month ⋮ menu with copy / zero / 3-6-12 month averages instead of "Fill from plan"; Actual-style month summary; readable bucket lines; no plan text next to categories; A→Z categories), net worth defaults to *without off-budget*, calmer Drive saving (NWI-10a/b, SET-3b, ACC-5c, DAT-7, DAT-7a).
 
@@ -175,6 +177,7 @@ No report tabs. **Reports** is one dashboard made of **widgets (cards)** that yo
 |----|-------------|---|
 | REP-1 | **Dashboard**: a grid of widgets. "+ Add widget" picks from the list below. Each widget can be moved (drag), resized, renamed, duplicated or removed (✕, with confirm). Layout is saved per budget file. | P0 |
 | REP-2 | **Period bar at the top** of the dashboard: **Monthly · Quarterly · Yearly** grouping + **Year ▾** dropdown (+ month or quarter picker when Monthly/Quarterly is chosen). All widgets follow it unless a widget has its own period set. | P0 |
+| REP-2a | **Moving widgets**: drag a widget by its **⠿ handle** onto another widget's place, or use the **← →** buttons that appear on hover. The new order is saved. | P0 |
 | REP-3 | Clicking a widget opens it **full-size** with filters (accounts, buckets, categories), and clicking any bar or total shows its transactions. | P1 |
 | REP-4 | A sensible **default dashboard** for new files (listed under the widget table). "Reset to default layout" in the ⋯ menu. | P0 |
 | REP-5 | Several named dashboards (e.g. "Monthly check", "Year review"). | P2 |
@@ -300,11 +303,12 @@ This is the part from your old tool that Actual does not have. It sits **on top 
 ### 4.3 Envelope assignment per month (bottom-up, from Actual)
 | ID | Requirement | P |
 |----|-------------|---|
-| NWI-8a | **3 months side by side** (like Actual): the Budget page shows **2 months back + current** (e.g. Oct · Nov · Dec). ‹ › arrows and a month strip move the window; 1 / 2 / 3 months selectable (fewer on narrow windows). **The category list appears once, on the left.** Each month column has its own To Budget and three figures per category: **Planned/Assigned · Spent · Available** (Actual: Budgeted · Spent · Balance). | P0 |
+| NWI-8a | **3 months side by side** (like Actual): the Budget page shows **2 months back + current** (e.g. Oct · Nov · Dec). ‹ › arrows and a month strip move the window; 1 / 2 / 3 months selectable (fewer on narrow windows). **The category list appears once, on the left.** Each month keeps a **fixed comfortable width** (about 450 px; the category column about 300 px), so 1 or 2 months are not stretched across the screen. Each month column has its own To Budget and three figures per category: **Planned/Assigned · Spent · Available** (Actual: Budgeted · Spent · Balance). | P0 |
 | NWI-8 | Each month, money is **assigned** to categories (Actual envelopes). Each category shows **Assigned / Spent / Available**. Available rolls into next month. | P0 |
 | NWI-9 | **To Budget** = income received + last month's leftover − assigned. Goal: reach ₹0. | P0 |
 | NWI-10 | Each category can have a **Planned / month** amount (old tool `planned`), set from its ⋯ menu or in Settings. It is not repeated next to each category on the Budget page (the Budgeted column already shows the amount). | P0 |
 | NWI-10a | **Month menu (⋮)** on each month, like Actual: *Copy last month's budget* · *Set budgets to zero* · *Set budgets to 3 / 6 / 12 month average* (average spending of the previous months, rounded to whole units). Replaces the old "Fill from plan" button. | P0 |
+| NWI-10c | **Click a Spent (or Received) amount** to open that category's transactions for that month. A new-transaction row opens with the **category and month already filled in** (today's date when it is the current month), so the user only types payee and amount. A *‹ Budget* button goes back. | P0 |
 | NWI-10b | **Month summary** like Actual: Available funds · Overspent in the previous month · Budgeted · **To Budget** (large). Below it, one readable line per bucket: colour dot, name, bar, *spent / target* and **% of target** (red when over). | P0 |
 | NWI-11 | Overspending (Available below 0) shows red and can be covered by moving money from another category. | P0 |
 | NWI-12 | **Budget type** per budget file, chosen in Settings, **same as Actual**: **Envelope** (default): assign income until To Budget = ₹0, leftovers roll over, overspending must be covered. **Tracking**: planned vs. actual per category, no rollover, no To Budget, overspending just shown. Switching type keeps all data. | P0 |

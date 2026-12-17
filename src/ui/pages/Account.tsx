@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp, useAct, useFmt, useStore } from '../ctx';
 import { clearedBalance, currentBalances } from '../../core/budget';
-import { Transaction, todayISO, BUCKET_LABEL, GroupKind } from '../../core/types';
+import { Transaction, todayISO, BUCKET_LABEL, GroupKind, MONTHS_LONG } from '../../core/types';
 import { ContextMenu, MenuItem, Modal } from '../components';
 import { AccountModal } from '../Sidebar';
 import { platform } from '../../platform/platform';
@@ -41,30 +41,39 @@ function draftOf(t: Transaction, f: ReturnType<typeof useFmt>): Draft {
   };
 }
 
-export function AccountPage({ accountId }: { accountId: string | null }) {
+export function AccountPage({ accountId, filter }: { accountId: string | null; filter?: { categoryId: string; month: string } }) {
   const store = useStore();
   const f = useFmt();
   const act = useAct();
-  const { toast } = useApp();
+  const { toast, go } = useApp();
   const account = accountId ? store.accounts.find((a) => a.id === accountId) : null;
   const years = [...new Set([...store.yearsOnDisk, ...store.tx.keys()])].sort().reverse();
-  const [year, setYear] = useState<number>(store.currentYear);
+  const [year, setYear] = useState<number>(filter ? +filter.month.slice(0, 4) : store.currentYear);
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [adding, setAdding] = useState<Draft | null>(null);
+  const defaultAcct = accountId ?? store.accounts.find((a) => a.primary && !a.closed)?.id ?? store.accounts.find((a) => !a.closed)?.id ?? '';
+  const [adding, setAdding] = useState<Draft | null>(() => (filter && !store.isLocked(+filter.month.slice(0, 4)) ? blank() : null));
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   const [modal, setModal] = useState<null | 'edit' | 'transfer' | 'split' | 'csv' | { split: Transaction }>(null);
-  const defaultAcct = accountId ?? store.accounts.find((a) => a.primary && !a.closed)?.id ?? store.accounts.find((a) => !a.closed)?.id ?? '';
 
   useEffect(() => {
     void store.loadYear(year);
   }, [year, store]);
 
-  const blank = (): Draft => ({ date: todayISO(), accountId: defaultAcct, payee: '', categoryId: null, notes: '', out: '', inn: '' });
+  function blank(): Draft {
+    // From the Budget page: the category is already chosen and the date falls in that month.
+    let date = todayISO();
+    if (filter && date.slice(0, 7) !== filter.month) {
+      const [y, m] = filter.month.split('-').map(Number);
+      date = date.slice(0, 7) > filter.month ? `${filter.month}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}` : `${filter.month}-01`;
+    }
+    return { date, accountId: defaultAcct, payee: '', categoryId: filter?.categoryId ?? null, notes: '', out: '', inn: '' };
+  }
 
   const rows = useMemo(() => {
-    const list = (store.tx.get(year) ?? []).filter((t) => !t.parentId && (!accountId || t.accountId === accountId));
+    const inFilter = (t: Transaction) => !filter || (t.date.startsWith(filter.month) && (t.categoryId === filter.categoryId || (t.isParent && store.children(t.id).some((c) => c.categoryId === filter.categoryId))));
+    const list = (store.tx.get(year) ?? []).filter((t) => !t.parentId && (!accountId || t.accountId === accountId) && inFilter(t));
     const q = search.trim().toLowerCase();
     const filtered = q
       ? list.filter((t) => {
@@ -84,7 +93,7 @@ export function AccountPage({ accountId }: { accountId: string | null }) {
       if (+a.openingDate.slice(0, 4) === year) for (const [k, v] of bal) bal.set(k, v + a.opening);
     }
     return { list: [...filtered].reverse(), bal };
-  }, [store.version, year, accountId, search]); // eslint-disable-line
+  }, [store.version, year, accountId, search, filter?.categoryId, filter?.month]); // eslint-disable-line
 
   if (accountId && !account) return <div className="empty">This account no longer exists.</div>;
 
@@ -179,7 +188,9 @@ export function AccountPage({ accountId }: { accountId: string | null }) {
   return (
     <>
       <div className="ph">
-        <h1>{account ? account.name : 'All transactions'}</h1>
+        {filter && <button className="btn bare" onClick={() => go({ name: 'budget' })}>‹ Budget</button>}
+        <h1>{account ? account.name : filter ? `${store.categories.find((c) => c.id === filter.categoryId)?.name ?? 'Category'} · ${MONTHS_LONG[+filter.month.slice(5) - 1]} ${filter.month.slice(0, 4)}` : 'All transactions'}</h1>
+        {filter && <button className="btn bare" onClick={() => go({ name: 'all' })}>Show all transactions</button>}
         {account && <span className={'pill ' + (account.offBudget ? 'warn' : 'pos')}>{account.offBudget ? 'Off budget' : 'On budget'}</span>}
         {account && <span className="muted">{account.type}{account.closed ? ' · closed' : ''}</span>}
         {account && <button className="btn bare" onClick={() => setModal('edit')}>Edit account</button>}
@@ -195,7 +206,7 @@ export function AccountPage({ accountId }: { accountId: string | null }) {
             <div><div className="l">Balance</div><div className="v" style={{ color: (bal[account.id] ?? 0) < 0 ? 'var(--neg)' : undefined }}>{f.money(bal[account.id] ?? 0)}</div></div>
             <div><div className="l">Cleared ({store.currentYear})</div><div className="v muted">{f.money(clearedBalance(store, account.id))}</div></div>
           </>
-        ) : <div className="muted">{rows.list.length} transactions in {year}</div>}
+        ) : <div className="muted">{rows.list.length} transaction{rows.list.length === 1 ? '' : 's'}{filter ? '' : ` in ${year}`}{filter ? ` · spent ${f.money(-rows.list.reduce((s, t) => s + (t.isParent ? store.children(t.id).filter((c) => c.categoryId === filter.categoryId).reduce((a, c) => a + c.amount, 0) : t.amount), 0))}` : ''}</div>}
         <div className="sp" />
         <button className="btn primary" onClick={() => setAdding(blank())}>+ Add transaction</button>
         <button className="btn" onClick={() => setModal('transfer')}>⇄ Transfer</button>
