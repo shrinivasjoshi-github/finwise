@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp, useAct, useFmt, useStore } from '../ctx';
-import { computeYear, bucketStats, recurringGrid, MonthResult } from '../../core/budget';
+import { computeYear, bucketStats, budgetPreset, recurringGrid, MonthResult } from '../../core/budget';
 import { Bucket, BUCKETS, BUCKET_LABEL, Category, CategoryGroup, GroupKind, MONTHS_LONG, MONTHS_SHORT, monthKey, todayISO } from '../../core/types';
 import { CommitInput, ContextMenu, MenuItem, Modal } from '../components';
 import { usePrefs, setPrefs } from '../prefs';
@@ -43,7 +43,7 @@ export function BudgetPage() {
   const year = +anchor.slice(0, 4);
   const plan = store.planFor(year);
   const groupsBy = (k: GroupKind) => store.groups.filter((g) => g.kind === k && (showHidden || !g.hidden));
-  const catsOf = (g: CategoryGroup) => store.categories.filter((c) => c.groupId === g.id && (showHidden || !c.hidden));
+  const catsOf = (g: CategoryGroup) => store.categories.filter((c) => c.groupId === g.id && (showHidden || !c.hidden)).sort(byName);
   const locked = (mk: string) => store.isLocked(+mk.slice(0, 4));
 
   const catMenu = (e: React.MouseEvent, c: Category) => {
@@ -77,6 +77,23 @@ export function BudgetPage() {
     const r = resFor(mk);
     return cats.reduce((s, c) => s + (r?.cats[c.id]?.[key] ?? 0), 0);
   };
+  const monthMenu = (e: React.MouseEvent, mk: string) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const name = MONTHS_LONG[+mk.slice(5) - 1];
+    const apply = async (kind: 'copy' | 'zero' | 3 | 6 | 12, msg: string) => {
+      const n = typeof kind === 'number' ? kind : 1;
+      const need = new Set(Array.from({ length: n + 1 }, (_, i) => +addMonths(mk, -i).slice(0, 4)));
+      await Promise.all([...need].map((y) => store.loadYear(y)));
+      act(() => store.setBudgets(mk, budgetPreset(store, mk, kind)), `${name}: ${msg}`);
+    };
+    setMenu({ x: r.right - 240, y: r.bottom + 4, items: [
+      { label: 'Copy last month\'s budget', onClick: () => void apply('copy', 'copied last month\'s budget') },
+      { label: 'Set budgets to zero', onClick: () => void apply('zero', 'budgets set to zero') },
+      { label: 'Set budgets to 3 month average', onClick: () => void apply(3, 'budgets set to 3 month average') },
+      { label: 'Set budgets to 6 month average', onClick: () => void apply(6, 'budgets set to 6 month average') },
+      { label: 'Set budgets to 12 month average', onClick: () => void apply(12, 'budgets set to 12 month average') },
+    ] });
+  };
   const toggle = (id: string) => setCollapsed((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const balPill = (v: number) => <span className={'bal ' + (v > 0 ? 'p' : v < 0 ? 'n' : 'z')}>{f.money(v)}</span>;
@@ -97,7 +114,6 @@ export function BudgetPage() {
         <div className="sp" />
         <button className="btn" onClick={() => setAnchor(today.slice(0, 7))}>Today</button>
         <button className="btn" onClick={() => setDialog({ kind: 'recurring' })}>↻ Recurring</button>
-        <button className="btn" onClick={() => act(() => store.fillFromPlan(anchor), `Filled ${MONTHS_LONG[+anchor.slice(5) - 1]} from planned amounts`)} title="Set each category's budget to its planned amount">Fill {MONTHS_SHORT[+anchor.slice(5) - 1]} from plan</button>
         <button className={'btn' + (showHidden ? ' on' : '')} onClick={() => setShowHidden(!showHidden)}>Hidden</button>
       </div>
       <div className="planline">
@@ -122,26 +138,46 @@ export function BudgetPage() {
                 const tb = r ? (tracking ? r.income - r.spent : r.toBudget) : 0;
                 return (
                   <td key={mk} colSpan={3} className="mstart">
-                    <div className="mname">{MONTHS_LONG[+mk.slice(5) - 1]} {y}{locked(mk) ? ' 🔒' : ''}</div>
-                    {!r ? <div className="faint" style={{ textAlign: 'center' }}>Loading…</div> : (
-                      <>
-                        <div className={'tobud ' + (tb > 0 ? 'ok' : tb < 0 ? 'bad' : 'zero')}>
-                          <div className="v">{f.money(tb)}</div>
-                          <div className="l">{tracking ? (tb >= 0 ? 'Saved (income − spent)' : 'Overspent') : tb < 0 ? 'Overbudgeted' : 'To Budget'}</div>
-                          {!tracking && <div className="l faint">Income {f.money(r.income)} · Budgeted {f.money(r.budgeted)}</div>}
-                        </div>
-                        <div className="mini">
-                          {stats.map((s) => {
-                            const pct = s.target ? Math.min(100, (s.spent / s.target) * 100) : 0;
-                            return [
-                              <span key={s.bucket + 'l'}>{BUCKET_LABEL[s.bucket]}</span>,
-                              <div key={s.bucket + 'b'} className="bar" title={`Spent ${f.money(s.spent)} of target ${f.money(s.target)}`}><i style={{ width: pct + '%', background: s.spent > s.target && s.bucket !== 'INVESTMENT' ? 'var(--neg)' : COLOR_VAR[s.bucket] }} /></div>,
-                              <span key={s.bucket + 'v'} className="muted">{f.short(s.spent)} / {f.short(s.target)}</span>,
-                            ];
-                          })}
-                        </div>
-                      </>
-                    )}
+                    <div className="mcard">
+                      <div className="mname">
+                        {MONTHS_LONG[+mk.slice(5) - 1]} {y}{locked(mk) ? ' 🔒' : ''}
+                        {!locked(mk) && !tracking && <button className="mmenu" title="Budget actions" onClick={(e) => monthMenu(e, mk)}>⋮</button>}
+                      </div>
+                      {!r ? <div className="faint" style={{ textAlign: 'center', padding: 20 }}>Loading…</div> : (
+                        <>
+                          {tracking ? (
+                            <div className="msum">
+                              <b>{f.money(r.income)}</b><span>Income</span>
+                              <b>{f.money(-r.spent)}</b><span>Spent</span>
+                            </div>
+                          ) : (
+                            <div className="msum">
+                              <b>{f.money(r.available)}</b><span>Available funds</span>
+                              <b>{f.money(-r.prevOverspent)}</b><span>Overspent in {MONTHS_SHORT[(+mk.slice(5) + 10) % 12]}</span>
+                              <b>{f.money(-r.budgeted)}</b><span>Budgeted</span>
+                            </div>
+                          )}
+                          <div className={'tobud ' + (tb > 0 ? 'ok' : tb < 0 ? 'bad' : 'zero')}>
+                            <div className="l">{tracking ? (tb >= 0 ? 'Saved' : 'Overspent') : tb < 0 ? 'Overbudgeted' : 'To Budget'}</div>
+                            <div className="v">{f.money(tb)}</div>
+                          </div>
+                          <div className="mini">
+                            {stats.map((s) => {
+                              const pct = s.target ? (s.spent / s.target) * 100 : 0;
+                              const over = s.spent > s.target && s.bucket !== 'INVESTMENT';
+                              return (
+                                <div key={s.bucket} className="mrow" title={`Spent ${f.money(s.spent)} of ${f.money(s.target)} planned`}>
+                                  <span><i className="dot" style={{ background: COLOR_VAR[s.bucket] }} /> {BUCKET_LABEL[s.bucket]}</span>
+                                  <div className="bar"><i style={{ width: Math.min(100, pct) + '%', background: over ? 'var(--neg)' : COLOR_VAR[s.bucket] }} /></div>
+                                  <span className="v">{f.short(s.spent)} <span className="faint">/ {f.short(s.target)}</span></span>
+                                  <span className={'pc' + (over ? ' over' : '')}>{Math.round(pct)}%</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </td>
                 );
               })}
@@ -196,7 +232,6 @@ export function BudgetPage() {
                           <span className="cname">
                             {c.name}
                             {c.recurring && <span className="rec" title="Recurring">↻</span>}
-                            {!isInc && c.planned > 0 && <span className="faint" style={{ fontSize: 11 }}>plan {f.short(c.planned)}</span>}
                             <button className="more" onClick={(e) => catMenu(e, c)}>⋯</button>
                           </span>
                         </td>
@@ -316,5 +351,7 @@ function RecurringModal({ year, onClose }: { year: number; onClose(): void }) {
     </Modal>
   );
 }
+
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 
 export const bucketColor = (b: Bucket | GroupKind) => COLOR_VAR[b];

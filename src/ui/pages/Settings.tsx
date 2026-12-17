@@ -164,7 +164,7 @@ function Categories() {
                   <button className="ib" title="Delete group" onClick={() => act(() => store.deleteGroup(g.id), 'Group deleted')}>🗑</button>
                   <button className="btn" onClick={() => setDlg({ add: g })}>+ Category</button>
                 </div>
-                {store.categories.filter((c) => c.groupId === g.id).map((c) => (
+                {store.categories.filter((c) => c.groupId === g.id).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })).map((c) => (
                   <div key={c.id} className="c">
                     <CommitInput value={c.name} style={{ flex: 1, textAlign: 'left', width: 'auto', opacity: c.hidden ? 0.5 : 1 }} onCommit={(v) => act(() => store.updateCategory(c.id, { name: v }))} />
                     {k !== 'INCOME' && (

@@ -16,6 +16,10 @@ export interface MonthResult {
   budgeted: number;
   spent: number;
   toBudget: number;
+  /** Money available to budget this month: last month's To Budget plus this month's income. */
+  available: number;
+  /** Overspending carried in from the previous month (positive number). */
+  prevOverspent: number;
   /** Total of negative category balances at month end (positive number). */
   overspent: number;
   cats: Record<string, CatMonth>;
@@ -84,7 +88,7 @@ export function computeYear(store: BudgetStore, year: number, type = store.setti
     }
     const inc = income[m] + startingIncome(store, mk);
     const toBudget = prevToBudget - prevOverspent + inc - budgeted;
-    months.push({ month: mk, income: inc, budgeted, spent, toBudget, overspent, cats });
+    months.push({ month: mk, income: inc, budgeted, spent, toBudget, available: prevToBudget + inc, prevOverspent, overspent, cats });
     carry = nextCarry;
     prevToBudget = toBudget;
     prevOverspent = type === 'envelope' ? overspent : 0;
@@ -264,4 +268,31 @@ export function periodSummary(store: BudgetStore, year: number, months: number[]
     if ((k === 'NEEDS' || k === 'WANTS') && t.amount < 0) count++;
   }
   return { income, expense, invested, count, byBucket, res };
+}
+
+/** Category budgets for a month, as Actual's month menu offers them. Load the years involved first. */
+export function budgetPreset(store: BudgetStore, month: string, kind: 'copy' | 'zero' | 3 | 6 | 12): Record<string, number> {
+  const [y, m] = month.split('-').map(Number);
+  const back = (n: number) => {
+    const d = new Date(y, m - 1 - n, 1);
+    return monthKey(d.getFullYear(), d.getMonth());
+  };
+  const out: Record<string, number> = {};
+  if (kind === 'zero') return out;
+  if (kind === 'copy') {
+    const prev = back(1);
+    for (const c of store.categories) out[c.id] = store.budgeted(prev, c.id);
+    return out;
+  }
+  const years = new Map<number, YearResult>();
+  for (let i = 1; i <= kind; i++) {
+    const mk = back(i);
+    const yy = +mk.slice(0, 4);
+    if (!store.tx.has(yy)) continue;
+    if (!years.has(yy)) years.set(yy, computeYear(store, yy));
+    const r = years.get(yy)!.months[+mk.slice(5, 7) - 1];
+    for (const [id, cm] of Object.entries(r.cats)) out[id] = (out[id] ?? 0) + cm.spent;
+  }
+  for (const id of Object.keys(out)) out[id] = Math.max(0, Math.round(out[id] / kind / 100) * 100);
+  return out;
 }

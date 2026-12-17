@@ -134,26 +134,40 @@ export interface Series {
 }
 
 export function LineChart({ labels, series, height = 160, fmt, bars }: { labels: string[]; series: Series[]; height?: number; fmt(v: number): string; bars?: boolean }) {
-  const W = 600, H = height, pl = 44, pb = 18, pt = 8;
+  // Draw at the real width so text and bars keep their shape (no stretching).
+  const ref = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(600);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(Math.max(160, Math.round(el.clientWidth))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = height, pl = 44, pb = 18, pt = 8, pr = 18;
   const all = series.flatMap((s) => s.values);
   let max = Math.max(0, ...all), min = Math.min(0, ...all);
   if (max === min) max = min + 1;
   const pad = (max - min) * 0.08;
   max += pad;
   if (min < 0) min -= pad;
-  const x = (i: number) => pl + (labels.length <= 1 ? (W - pl) / 2 : (i * (W - pl - 10)) / (labels.length - 1));
+  const n = Math.max(1, labels.length);
+  const band = (W - pl - pr) / n;
+  // Bars sit in the middle of equal slots; lines run edge to edge.
+  const x = (i: number) => (bars ? pl + band * (i + 0.5) : pl + (labels.length <= 1 ? (W - pl - pr) / 2 : (i * (W - pl - pr)) / (labels.length - 1)));
   const y = (v: number) => pt + ((max - v) / (max - min)) * (H - pt - pb);
   const ticks = [max, (max + min) / 2, min];
-  const bw = Math.max(4, ((W - pl) / labels.length / Math.max(1, series.length)) * 0.6);
+  const bw = Math.min(28, Math.max(4, (band * 0.7) / Math.max(1, series.length)));
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height }}>
+    <div ref={ref} style={{ width: '100%' }}>
+    <svg className="chart" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
       {ticks.map((t, i) => (
         <g key={i}>
-          <line className="grid" x1={pl} x2={W} y1={y(t)} y2={y(t)} />
+          <line className="grid" x1={pl} x2={W - pr} y1={y(t)} y2={y(t)} />
           <text x={pl - 6} y={y(t) + 3} textAnchor="end">{fmt(t)}</text>
         </g>
       ))}
-      {min < 0 && <line x1={pl} x2={W} y1={y(0)} y2={y(0)} stroke="var(--text3)" />}
+      {min < 0 && <line x1={pl} x2={W - pr} y1={y(0)} y2={y(0)} stroke="var(--text3)" />}
       {labels.map((l, i) => (
         <text key={i} x={x(i)} y={H - 4} textAnchor="middle">{l}</text>
       ))}
@@ -166,7 +180,7 @@ export function LineChart({ labels, series, height = 160, fmt, bars }: { labels:
           ))
         ) : (
           <g key={si}>
-            <polyline fill="none" stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? '5 4' : undefined} points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} vectorEffect="non-scaling-stroke" />
+            <polyline fill="none" stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? '5 4' : undefined} points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
             {s.values.map((v, i) => (
               <circle key={i} cx={x(i)} cy={y(v)} r={2.5} fill={s.color}>
                 <title>{`${s.label} ${labels[i]}: ${fmt(v)}`}</title>
@@ -176,6 +190,7 @@ export function LineChart({ labels, series, height = 160, fmt, bars }: { labels:
         ),
       )}
     </svg>
+    </div>
   );
 }
 

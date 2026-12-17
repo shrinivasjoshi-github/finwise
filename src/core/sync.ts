@@ -19,6 +19,8 @@ export interface RemoteFile {
   /** Changes every time the file changes in the remote. */
   version: string;
   encrypted: boolean;
+  /** Checksum of the content, when the remote provides one. Lets a version bump without a content change be ignored. */
+  md5?: string;
 }
 
 export interface Remote {
@@ -48,7 +50,7 @@ export interface Mirror {
 interface State {
   account?: string;
   /** Remote version each path had when this device last synced it. */
-  base: Record<string, { id: string; version: string }>;
+  base: Record<string, { id: string; version: string; md5?: string }>;
   dirty: string[];
   deleted: string[];
 }
@@ -70,7 +72,8 @@ export class SyncedFileStore implements FileStore {
   /** Called after files were replaced by newer versions from the remote. */
   onRemoteChange?: (paths: string[]) => void;
   onChange?: () => void;
-  pushDelay = 4000;
+  /** Wait after the last edit before uploading, so typing is not interrupted. */
+  pushDelay = 15000;
   currentYear = () => new Date().getFullYear();
 
   private st: State = { base: {}, dirty: [], deleted: [] };
@@ -79,6 +82,8 @@ export class SyncedFileStore implements FileStore {
   private key: CryptoKey | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private chain: Promise<unknown> = Promise.resolve();
+  /** Bumped on every local write, so an edit made during an upload is not marked as uploaded. */
+  private gen = new Map<string, number>();
 
   constructor(public local: LocalFileStore, private kv: KV) {}
 
@@ -103,7 +108,7 @@ export class SyncedFileStore implements FileStore {
     return this.serial(async () => {
       const data = await this.fetch(f);
       await this.local.write(p, data);
-      this.st.base[p] = { id: f.id, version: f.version };
+      this.st.base[p] = { id: f.id, version: f.version, md5: f.md5 };
       await this.save();
       return data;
     });
@@ -111,6 +116,7 @@ export class SyncedFileStore implements FileStore {
 
   async write(p: string, d: Uint8Array) {
     await this.local.write(p, d);
+    this.gen.set(p, (this.gen.get(p) ?? 0) + 1);
     void this.mirror?.write(p, d).catch(() => {});
     if (this.st.account !== undefined) {
       this.markDirty(p);
@@ -238,7 +244,7 @@ export class SyncedFileStore implements FileStore {
       for (const p of paths) {
         const f = this.index.get(p);
         if (choice === 'local') {
-          if (f) this.st.base[p] = { id: f.id, version: f.version };
+          if (f) this.st.base[p] = { id: f.id, version: f.version, md5: f.md5 };
           if (await this.local.read(p)) this.markDirty(p);
           else this.st.deleted = [...new Set([...this.st.deleted, p])];
         } else {
@@ -248,7 +254,7 @@ export class SyncedFileStore implements FileStore {
             const data = await this.fetch(f);
             await this.local.write(p, data);
             void this.mirror?.write(p, data).catch(() => {});
-            this.st.base[p] = { id: f.id, version: f.version };
+            this.st.base[p] = { id: f.id, version: f.version, md5: f.md5 };
           } else {
             await this.local.remove(p);
             delete this.st.base[p];
@@ -306,6 +312,11 @@ export class SyncedFileStore implements FileStore {
       const p = f.path;
       const base = this.st.base[p];
       if (base && base.version === f.version) continue;
+      if (base && base.md5 && f.md5 && base.md5 === f.md5) {
+        // Only the version number moved (Drive does this sometimes); the content is what we already have.
+        this.st.base[p] = { ...base, version: f.version };
+        continue;
+      }
       if (deleted.has(p)) {
         if (base) conflicts.add(p); // removed here, changed there
         continue;
@@ -315,7 +326,7 @@ export class SyncedFileStore implements FileStore {
         const mine = await this.local.read(p);
         const theirs = mine ? await this.fetch(f) : null;
         if (mine && theirs && same(mine, theirs)) {
-          this.st.base[p] = { id: f.id, version: f.version };
+          this.st.base[p] = { id: f.id, version: f.version, md5: f.md5 };
           this.st.dirty = this.st.dirty.filter((x) => x !== p);
         } else conflicts.add(p);
         continue;
@@ -324,7 +335,7 @@ export class SyncedFileStore implements FileStore {
         const data = await this.fetch(f);
         await this.local.write(p, data);
         void this.mirror?.write(p, data).catch(() => {});
-        this.st.base[p] = { id: f.id, version: f.version };
+        this.st.base[p] = { id: f.id, version: f.version, md5: f.md5 };
         changed.push(p);
       } else if (localKeys.has(p)) {
         // Stale older year or backup: drop it here; it is fetched again when opened.
@@ -354,6 +365,7 @@ export class SyncedFileStore implements FileStore {
     const blocked = new Set(this.conflicts);
     for (const p of [...this.st.dirty]) {
       if (blocked.has(p)) continue;
+      const g = this.gen.get(p);
       const data = await this.local.read(p);
       if (!data) {
         this.st.dirty = this.st.dirty.filter((x) => x !== p);
@@ -363,8 +375,9 @@ export class SyncedFileStore implements FileStore {
       const body = this.key ? await encryptBytes(this.key, data) : data;
       const up = await this.remote!.upload(p, body, { id: f?.id, encrypted: !!this.key });
       this.index.set(p, up);
-      this.st.base[p] = { id: up.id, version: up.version };
-      this.st.dirty = this.st.dirty.filter((x) => x !== p);
+      this.st.base[p] = { id: up.id, version: up.version, md5: up.md5 };
+      // Edited again while uploading: keep it queued so the newer copy goes up next time.
+      if (this.gen.get(p) === g) this.st.dirty = this.st.dirty.filter((x) => x !== p);
       await this.save();
       this.onChange?.();
     }
@@ -392,7 +405,7 @@ export class SyncedFileStore implements FileStore {
       for (const f of this.files()) {
         if (await this.local.read(f.path)) continue;
         await this.local.write(f.path, await this.fetch(f));
-        this.st.base[f.path] = { id: f.id, version: f.version };
+        this.st.base[f.path] = { id: f.id, version: f.version, md5: f.md5 };
       }
       await this.save();
     });
@@ -465,7 +478,7 @@ export class MemoryRemote implements Remote {
   }
   async list() {
     this.check();
-    return [...this.files.values()].map((f) => ({ id: f.id, path: f.path, version: String(f.version), encrypted: f.encrypted }));
+    return [...this.files.values()].map((f) => ({ id: f.id, path: f.path, version: String(f.version), encrypted: f.encrypted, md5: sum(f.data) }));
   }
   async download(f: RemoteFile) {
     this.check();
@@ -478,7 +491,7 @@ export class MemoryRemote implements Remote {
     const old = opts.id ? [...this.files.values()].find((v) => v.id === opts.id) : undefined;
     const f = { id: old?.id ?? `f${++this.n}`, path, version: (old?.version ?? 0) + 1, data: data.slice(), encrypted: opts.encrypted };
     this.files.set(f.id, f);
-    return { id: f.id, path, version: String(f.version), encrypted: f.encrypted };
+    return { id: f.id, path, version: String(f.version), encrypted: f.encrypted, md5: sum(f.data) };
   }
   async remove(id: string) {
     this.check();
@@ -505,4 +518,11 @@ export class MemoryKV implements KV {
   async set(k: string, v: unknown) {
     this.m.set(k, structuredClone(v));
   }
+}
+
+/** Simple content checksum for the in-memory test remote. */
+function sum(d: Uint8Array) {
+  let h = 2166136261;
+  for (const b of d) h = Math.imul(h ^ b, 16777619);
+  return (h >>> 0).toString(16) + ':' + d.length;
 }

@@ -131,12 +131,13 @@ Trade-off: the whole of a loaded year lives in memory. A household's year (a few
 
 Code: `src/core/sync.ts` (logic, no browser APIs, fully unit-tested with an in-memory Drive) and `src/platform/drive.ts` (Drive REST API + Google Identity Services).
 
-- **Local first.** `SyncedFileStore` wraps the IndexedDB store. Every write lands in IndexedDB immediately; the path is added to a persisted *dirty* list and uploaded ~4 s later, on page hide, and when the connection returns.
+- **Local first.** `SyncedFileStore` wraps the IndexedDB store. Every write lands in IndexedDB immediately; the path is added to a persisted *dirty* list and uploaded ~15 s after the last edit, on page hide, and when the connection returns. An edit made while an upload is running stays queued, so the newer copy goes up next.
 - **Permission.** Only `drive.file`: Finwise sees just the files it created. Each file carries `appProperties` `fw=1`, `fwpath=<finwise path>`, `fwenc=0|1`; folders mirror the paths under *My Drive/Finwise*.
 - **Versions.** For each path the device remembers the Drive `version` it last synced (*base*). On sync:
   - remote version = base → nothing to fetch;
   - remote changed, local not dirty → download (budget.json, main.sqlite and the current and previous year eagerly; older years and backups lazily on first read);
-  - remote changed **and** local dirty → **conflict** unless the bytes are identical. Nothing is overwritten until the user picks *Keep this computer's version* or *Use the Google Drive version* (a backup is made first in the second case);
+  - only the version number moved but Drive's `md5Checksum` is the one this device last saw → not a change (Drive sometimes bumps versions on its own);
+  - remote changed **and** local dirty → **conflict** unless the bytes are identical. Nothing is overwritten until the user picks *Keep the version I'm working on* (default) or *Use the Google Drive version instead* (a backup is made first). The question waits until the user pauses;
   - removed in Drive and not dirty here → removed here.
 - **First connection** on a device: everything already in the browser is treated as new and uploaded; files only in Drive are downloaded.
 - **Open budget changed elsewhere** → the app reloads it from the new files.

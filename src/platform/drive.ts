@@ -167,11 +167,11 @@ export class GoogleDrive implements Remote {
     const q = encodeURIComponent("appProperties has { key='fw' and value='1' } and trashed=false");
     do {
       const r = await (
-        await this.call(`${API}/files?q=${q}&spaces=drive&pageSize=1000&fields=nextPageToken,files(id,version,appProperties)${page ? `&pageToken=${page}` : ''}`)
+        await this.call(`${API}/files?q=${q}&spaces=drive&pageSize=1000&fields=nextPageToken,files(id,version,md5Checksum,appProperties)${page ? `&pageToken=${page}` : ''}`)
       ).json();
       for (const f of r.files ?? []) {
         const path = f.appProperties?.fwpath;
-        if (path) out.push({ id: f.id, path, version: String(f.version), encrypted: f.appProperties?.fwenc === '1' });
+        if (path) out.push({ id: f.id, path, version: String(f.version), encrypted: f.appProperties?.fwenc === '1', md5: f.md5Checksum });
       }
       page = r.nextPageToken ?? '';
     } while (page);
@@ -196,10 +196,10 @@ export class GoogleDrive implements Remote {
       `\r\n--${boundary}--`,
     ]);
     const url = opts.id
-      ? `${UPLOAD}/files/${opts.id}?uploadType=multipart&fields=id,version`
-      : `${UPLOAD}/files?uploadType=multipart&fields=id,version`;
+      ? `${UPLOAD}/files/${opts.id}?uploadType=multipart&fields=id,version,md5Checksum`
+      : `${UPLOAD}/files?uploadType=multipart&fields=id,version,md5Checksum`;
     const r = await (await this.call(url, { method: opts.id ? 'PATCH' : 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })).json();
-    return { id: r.id, path, version: String(r.version), encrypted: opts.encrypted };
+    return { id: r.id, path, version: String(r.version), encrypted: opts.encrypted, md5: r.md5Checksum };
   }
 
   async remove(id: string) {
