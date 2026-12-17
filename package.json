@@ -1,6 +1,6 @@
 {
   "name": "finwise",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Private budgeting built around Needs, Wants and Investment. A free web app that works offline and can sync to your own Google Drive.",
   "author": "Finwise contributors",
   "license": "MIT",
