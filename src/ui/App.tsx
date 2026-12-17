@@ -121,8 +121,34 @@ function DriveGate({ onDone }: { onDone(): void }) {
   );
 }
 
+/** True once the user has not typed or clicked for a few seconds, or asked to see the choice. */
+function useIdle(ms: number) {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const busy = () => {
+      setIdle(false);
+      clearTimeout(t);
+      t = setTimeout(() => setIdle(true), ms);
+    };
+    const now = () => { clearTimeout(t); setIdle(true); };
+    const evs = ['keydown', 'mousedown', 'input', 'wheel'] as const;
+    evs.forEach((e) => window.addEventListener(e, busy, true));
+    window.addEventListener('finwise-conflict', now);
+    busy();
+    return () => {
+      clearTimeout(t);
+      evs.forEach((e) => window.removeEventListener(e, busy, true));
+      window.removeEventListener('finwise-conflict', now);
+    };
+  }, [ms]);
+  return idle;
+}
+
 function DataModals({ store }: { store: BudgetStore | null }) {
   const d = useData();
+  // Never interrupt editing: the "changed on two computers" choice waits until you pause.
+  const idle = useIdle(10_000) || !store;
   const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -145,15 +171,15 @@ function DataModals({ store }: { store: BudgetStore | null }) {
         {err && <div className="err">{err}</div>}
       </Modal>
     );
-  if (d.conflicts.length) {
+  if (d.conflicts.length && idle) {
     const ids = [...new Set(d.conflicts.map((p) => p.split('/')[1]))];
     return (
       <Modal title="Changed on two computers" onClose={() => {}} footer={<>
-        <button className="btn" disabled={busy} onClick={() => run(async () => { if (store) await manualBackup(store); await data.resolve('remote'); })}>Use the Google Drive version</button>
-        <button className="btn primary" disabled={busy} onClick={() => run(() => data.resolve('local'))}>Keep this computer's version</button>
+        <button className="btn primary" autoFocus disabled={busy} onClick={() => run(() => data.resolve('local'))}>Keep the version I'm working on</button>
+        <button className="btn" disabled={busy} onClick={() => run(async () => { if (store) await manualBackup(store); await data.resolve('remote'); })}>Use the Google Drive version instead</button>
       </>}>
         <p>{ids.length === 1 ? 'A budget was' : `${ids.length} budgets were`} changed on this computer and, separately, on another computer or browser. Finwise can keep only one version.</p>
-        <p className="muted">If you use the Google Drive version, a backup of this computer's version is made first. Google Drive also keeps earlier versions of each file for about 30 days.</p>
+        <p className="muted">Keeping the version you're working on is the usual choice: it replaces the Drive copy. If you use the Google Drive version instead, a backup of your version is made first. Google Drive also keeps earlier versions of each file for about 30 days.</p>
         {err && <div className="err">{err}</div>}
       </Modal>
     );

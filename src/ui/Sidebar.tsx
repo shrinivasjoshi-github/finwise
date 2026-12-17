@@ -17,7 +17,9 @@ export function Sidebar() {
   const prefs = usePrefs();
   const [modal, setModal] = useState<Account | 'new' | null>(null);
   const [help, setHelp] = useState<{ x: number; y: number } | null>(null);
+  // Only say "Saving…" if a save takes noticeably long; a flicker on every keystroke is distracting.
   const [saved, setSaved] = useState(true);
+  const [dirtySince, setDirtySince] = useState<number | null>(null);
   const bal = currentBalances(store);
   const t = totals(store, bal);
   const open = store.accounts.filter((a) => !a.closed);
@@ -27,10 +29,20 @@ export function Sidebar() {
   const [showClosed, setShowClosed] = useState(false);
 
   useEffect(() => {
-    setSaved(!store.hasUnsaved);
+    const check = () => {
+      if (!store.hasUnsaved) {
+        setDirtySince(null);
+        setSaved(true);
+      } else setDirtySince((d) => {
+        const since = d ?? Date.now();
+        setSaved(Date.now() - since < 3000);
+        return since;
+      });
+    };
+    check();
     const prev = store.onSaved;
-    store.onSaved = () => setSaved(true);
-    const id = setInterval(() => setSaved(!store.hasUnsaved), 500);
+    store.onSaved = () => { setDirtySince(null); setSaved(true); };
+    const id = setInterval(check, 1000);
     return () => {
       store.onSaved = prev;
       clearInterval(id);
@@ -71,13 +83,13 @@ export function Sidebar() {
       <div className="sdiv" />
       <div className="agrp"><span>Net worth</span><span>{f.money(prefs.nwWithOff ? t.netWorthWith : t.netWorthWithout)}</span></div>
       <div className="nwtoggle">
-        <button className={prefs.nwWithOff ? 'on' : ''} onClick={() => setPrefs({ nwWithOff: true })}>With off-budget</button>
-        <button className={!prefs.nwWithOff ? 'on' : ''} onClick={() => setPrefs({ nwWithOff: false })}>Without</button>
+        <button className={!prefs.nwWithOff ? 'on' : ''} onClick={() => setPrefs({ nwWithOff: false })}>Without off-budget</button>
+        <button className={prefs.nwWithOff ? 'on' : ''} onClick={() => setPrefs({ nwWithOff: true })}>With</button>
       </div>
       <button className="sbtn" onClick={() => setModal('new')}>+ Add account</button>
       <DataStatus />
       <div className="sfoot">
-        <span className={'saved' + (saved ? '' : ' dirty')}>{saved ? 'Saved ✓' : 'Saving…'}</span>
+        <span className={'saved' + (saved ? '' : ' dirty')} title={dirtySince ? 'Saving on this computer' : 'Saved on this computer'}>{saved ? 'Saved' : 'Saving…'}</span>
         <button onClick={(e) => setHelp({ x: e.clientX, y: e.clientY - 150 })} title="Help">{Icon.help}Help</button>
       </div>
       {modal && <AccountModal account={modal === 'new' ? null : modal} onClose={() => setModal(null)} />}
@@ -203,11 +215,12 @@ function DataStatus() {
   let drive: ReactNode = null;
   if (d.account) {
     const label: Record<string, ReactNode> = {
-      synced: 'Google Drive ✓ up to date',
-      syncing: 'Google Drive · syncing…',
-      pending: `Google Drive · ${d.pending} change${d.pending === 1 ? '' : 's'} waiting`,
+      // Same wording while waiting, uploading and done, so the line doesn't flicker while you edit.
+      synced: <span title="Everything is in Google Drive">Google Drive ✓</span>,
+      syncing: <span title="Uploading to Google Drive">Google Drive ✓</span>,
+      pending: <span title={`${d.pending} change${d.pending === 1 ? '' : 's'} will upload to Google Drive shortly`}>Google Drive ✓ <span style={{ opacity: 0.6 }}>· uploads shortly</span></span>,
       offline: <span className="warn">Offline · {d.pending} change{d.pending === 1 ? '' : 's'} will sync later</span>,
-      conflict: <span className="warn">Google Drive · needs your choice</span>,
+      conflict: <span className="warn">Google Drive · changed elsewhere — <button onClick={() => window.dispatchEvent(new Event('finwise-conflict'))}>choose</button></span>,
       locked: <span className="warn">Google Drive · locked</span>,
       error: <span className="warn" title={d.lastError}>Google Drive · problem — <button onClick={() => run(data.syncNow)}>retry</button></span>,
       signin: <span className="warn">Google Drive · signed out</span>,

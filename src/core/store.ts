@@ -696,6 +696,23 @@ export class BudgetStore {
     this.recomputeOpeningsFrom(y);
     this.emit();
   }
+  /** Set the budget of every visible expense category for a month in one step (missing ids become 0). */
+  setBudgets(month: string, values: Record<string, number>) {
+    const y = +month.slice(0, 4);
+    this.assertUnlocked(y);
+    this.ensureYear(y);
+    const b = this.budgets.get(y)!;
+    for (const c of this.categories) {
+      const k = this.kindOf(c.id);
+      if (!k || k === 'INCOME' || c.hidden) continue;
+      const v = values[c.id] ?? 0;
+      if (v) b.set(`${month}|${c.id}`, v);
+      else b.delete(`${month}|${c.id}`);
+    }
+    this.markYear(y);
+    this.recomputeOpeningsFrom(y);
+    this.emit();
+  }
   /** Give every visible expense category its Planned amount for a month. */
   fillFromPlan(month: string) {
     const y = +month.slice(0, 4);

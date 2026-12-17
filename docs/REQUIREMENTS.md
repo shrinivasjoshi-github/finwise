@@ -1,4 +1,4 @@
-# Requirements (v0.9)
+# Requirements (v0.10)
 
 > This is Finwise's planning document. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](../CHANGELOG.md).
 > App name: **Finwise** (financial + wisdom). The display name can change later, see REPO-6.
@@ -7,6 +7,8 @@
 It combines:
 - **Actual Budget's** capabilities (envelope budgeting, accounts, rules, schedules, reports, imports), and
 - the core logic of the author's earlier personal finance spreadsheet tool: a monthly budget split into **Needs / Wants / Investment** percentages, with category-level planned vs. actual, recurring tracking and analysis tabs.
+
+**What changed in v0.10**: Budget page made closer to Actual (month ⋮ menu with copy / zero / 3-6-12 month averages instead of "Fill from plan"; Actual-style month summary; readable bucket lines; no plan text next to categories; A→Z categories), net worth defaults to *without off-budget*, calmer Drive saving (NWI-10a/b, SET-3b, ACC-5c, DAT-7, DAT-7a).
 
 **What changed in v0.9** (after v0.1 shipped as a desktop app):
 - **Delivery changed from desktop installers to a web app (PWA) on GitHub Pages.** Unsigned `.dmg`/`.exe` installers were blocked by macOS Gatekeeper and Windows 11 Smart App Control; signing costs money every year, and asking users to change security settings is not acceptable. Electron and the installers were removed (G2, §6, §9).
@@ -99,7 +101,7 @@ Priority key: **P0** = first release (v0.1) · **P1** = next · **P2** = later �
 | ACC-5 | Sidebar lists accounts in two groups, **On budget** and **Off budget**, each with a subtotal. | P0 |
 | ACC-5a | When adding an account the user picks **On budget** or **Off budget**. The choice is suggested from the account type (bank/cash/card → On, PPF/MF/loan → Off) but the user decides. An off-budget account **never adds to the on-budget total or To Budget**. | P0 |
 | ACC-5b | **Off-budget balances are calculated exactly like on-budget ones** (opening + transactions). Only where they are counted differs. | P0 |
-| ACC-5c | Totals shown: **Current balance** = on-budget accounts only. **Net worth** = on-budget + off-budget (including loans as negative). A **With off-budget / Without off-budget toggle button** switches Net worth between full and liquid-only, in the sidebar and on the Net worth widgets. | P0 |
+| ACC-5c | Totals shown: **Current balance** = on-budget accounts only. **Net worth** = on-budget + off-budget (including loans as negative). A **Without off-budget (default) / With off-budget toggle button** switches Net worth between full and liquid-only, in the sidebar and on the Net worth widgets. | P0 |
 | ACC-6 | Balance is always **calculated** from opening balance + transactions, never stored (old tool §3.1). Shows cleared, uncleared and total. | P0 |
 | ACC-7 | **Include in total** checkbox per account (old tool `includeInTotal`), for example to keep PPF visible without counting it in "available balance". | P0 |
 | ACC-8 | **Primary account ★**: the default "From" account when adding transactions (old tool). | P0 |
@@ -227,8 +229,8 @@ Default dashboard for a new file: W1, W2, W3, W4, W5, W6, W8, W10.
 | DAT-5f | **Master PIN (6 digits)**, set together with the app PIN. Backups and exports are encrypted with it, so they **restore on any computer** with the master PIN. It can also reset a forgotten app PIN. | P1 |
 | DAT-5g | Two numbers only: **app PIN 4 digits** (daily unlock), **master PIN 6 digits** (backups, exports, recovery). Short PINs are a deliberate simplicity choice: they keep out casual access, not a determined attacker with the files (same trade-off as the old tool §4.9). | P1 |
 | DAT-6 | Deletes always ask to confirm (old tool §9). | P0 |
-| DAT-7 | **Google Drive sync (optional).** Sign in with Google; Finwise uses only the `drive.file` permission (it sees only files it creates) and keeps everything in a visible **Finwise** folder in the user's My Drive. Changes upload a few seconds after each edit; offline changes upload when the connection returns. | P0 |
-| DAT-7a | **Two computers:** if the same budget changed on both since the last sync, nothing is overwritten; the user chooses which version to keep (a backup is made first). | P0 |
+| DAT-7 | **Google Drive sync (optional).** Sign in with Google; Finwise uses only the `drive.file` permission (it sees only files it creates) and keeps everything in a visible **Finwise** folder in the user's My Drive. Changes upload about **15 seconds after the last edit** (and when the tab is closed or hidden), and the status line stays steady while editing; offline changes upload when the connection returns. | P0 |
+| DAT-7a | **Two computers:** if the same budget changed on both since the last sync, nothing is overwritten; the user chooses which version to keep. The default (first, highlighted) choice is **the version being worked on**; using the Drive version makes a backup first. The question waits until the user pauses (about 10 s without typing or clicking) so it never interrupts editing. | P0 |
 | DAT-7b | **New computer:** sign in and the budgets appear. The current and previous year download at once; older years and backups download only when opened. | P0 |
 | DAT-7c | **Optional Drive password:** files are encrypted in the browser (PBKDF2 + AES-GCM-256) before upload; other computers ask for the password once. A forgotten password cannot be recovered. | P1 |
 | DAT-7d | Users without Google simply use the browser copy plus backups (DAT-3b). | P0 |
@@ -262,6 +264,7 @@ Opened from **⚙ Settings** at the bottom of the sidebar (and the budget-name m
 | SET-1 | **General** | Budget file name · **Currency selector** (₹ INR default, $, €, £, AED, SGD …; changes symbol, decimals and grouping) · Number format (Indian `1,40,000` / International `140,000` / European `140.000`) · Date format · First day of week · Hide decimals | P0 |
 | SET-2 | **Budget plan** | One row per **year**: monthly budget, **Needs %**, **Wants %**, **Investment %** (warns unless they add to 100%) · Copy last year's plan | P0 |
 | SET-3a | **Quick edit on the Budget page** | Right-click (or ⋯) a category or group on the Budget page: rename, add category, hide, delete, toggle 🔁 Recurring, set Planned. Same rules as Settings. | P0 |
+| SET-3b | **Alphabetical order** | Categories are always listed A→Z within their group (natural number order: D2 before D10), on the Budget page, in Settings and in pickers. | P0 |
 | SET-3 | **Categories** | Tree **Bucket → Group → Category**: add, rename, reorder (drag), move between groups/buckets, hide, delete (confirm; asks where to move existing transactions) · per category: Planned / month, 🔁 Recurring flag · **Income categories** list · Bucket summary: planned total vs. plan target (old tool §7.23) | P0 |
 | SET-4 | **Accounts** | All accounts incl. closed: rename, type, On/Off budget, include in Current balance, ★ primary, reorder | P1 (also editable from the sidebar in P0) |
 | SET-5 | **Display** | Theme (Light / Soft light / Dark / System) · **Font** (Inter / Calibri / System) · **Bucket colours** · Months shown on Budget page (1 / 2 / 3) · Compact rows | P0 |
@@ -300,7 +303,9 @@ This is the part from your old tool that Actual does not have. It sits **on top 
 | NWI-8a | **3 months side by side** (like Actual): the Budget page shows **2 months back + current** (e.g. Oct · Nov · Dec). ‹ › arrows and a month strip move the window; 1 / 2 / 3 months selectable (fewer on narrow windows). **The category list appears once, on the left.** Each month column has its own To Budget and three figures per category: **Planned/Assigned · Spent · Available** (Actual: Budgeted · Spent · Balance). | P0 |
 | NWI-8 | Each month, money is **assigned** to categories (Actual envelopes). Each category shows **Assigned / Spent / Available**. Available rolls into next month. | P0 |
 | NWI-9 | **To Budget** = income received + last month's leftover − assigned. Goal: reach ₹0. | P0 |
-| NWI-10 | Each category has a **Planned / month** amount (old tool `planned`). "Fill from plan" assigns every category its planned amount in one click. | P0 |
+| NWI-10 | Each category can have a **Planned / month** amount (old tool `planned`), set from its ⋯ menu or in Settings. It is not repeated next to each category on the Budget page (the Budgeted column already shows the amount). | P0 |
+| NWI-10a | **Month menu (⋮)** on each month, like Actual: *Copy last month's budget* · *Set budgets to zero* · *Set budgets to 3 / 6 / 12 month average* (average spending of the previous months, rounded to whole units). Replaces the old "Fill from plan" button. | P0 |
+| NWI-10b | **Month summary** like Actual: Available funds · Overspent in the previous month · Budgeted · **To Budget** (large). Below it, one readable line per bucket: colour dot, name, bar, *spent / target* and **% of target** (red when over). | P0 |
 | NWI-11 | Overspending (Available below 0) shows red and can be covered by moving money from another category. | P0 |
 | NWI-12 | **Budget type** per budget file, chosen in Settings, **same as Actual**: **Envelope** (default): assign income until To Budget = ₹0, leftovers roll over, overspending must be covered. **Tracking**: planned vs. actual per category, no rollover, no To Budget, overspending just shown. Switching type keeps all data. | P0 |
 | NWI-12a | Needs / Wants / Investment targets, bucket summaries and widgets work the same in both types. | P0 |

@@ -27,7 +27,9 @@ Your data stays with you: in your browser, and in **your own Google Drive** if y
 - **Needs / Wants / Investment split**: set a monthly budget and percentages per year; every category group belongs to one bucket
 - **Two budget styles**, as in Actual Budget: **Envelope** (default; leftovers roll over, overspending comes out of next month) or **Tracking** (plan vs. spent, each month fresh)
 - **3-month view**: the last two months and this month side by side, each with To Budget and bucket bars (spent vs. target)
-- **Fill from plan**: give every category its planned amount in one click
+- **Month menu (⋮)** like Actual: copy last month's budget, set budgets to zero, or set them to the 3, 6 or 12 month average of what you spent
+- Each month shows Available funds, Overspent last month, Budgeted and **To Budget**, plus how Needs / Wants / Investment compare with your plan (amount and %)
+- Categories are listed **alphabetically** within each group (numbers sort naturally: D2 before D10)
 - **Recurring** button: rent, EMIs, SIPs and bills by month, showing paid, missed and due
 - Quick edits on the Budget page (right-click or ⋯): rename, move, hide, set planned amount, mark recurring, delete
 
@@ -37,7 +39,7 @@ Your data stays with you: in your browser, and in **your own Google Drive** if y
 - Fast keyboard entry, payee memory, transfers, split transactions, cleared flag, search
 - **Undo / redo** (⌘Z / Ctrl+Z) for every change
 - Transfers from an on-budget account to an off-budget one (e.g. bank → PPF) with an Investment category count as **invested**
-- Net worth **with or without** off-budget accounts
+- Net worth **without** (default) or **with** off-budget accounts
 
 **Import, no bank login needed**
 - Bank statement **CSV** import with column matching and **duplicate detection**
@@ -52,7 +54,7 @@ Your data stays with you: in your browser, and in **your own Google Drive** if y
 - **Works offline.** Every change is saved in your browser first; no internet needed
 - **Google Drive sync (optional):** your budget is kept in a *Finwise* folder in **your own** Google Drive and works on any computer. Finwise can only see the files it creates
 - **Password-protect the Drive copy (optional):** files are encrypted in your browser before upload
-- **Changed on two computers?** Finwise asks which version to keep and never overwrites silently
+- **Changed on two computers?** Finwise asks which version to keep (default: the one you're working on) and never overwrites silently. It waits until you pause instead of interrupting your typing
 - **Local folder copy** in Chrome and Edge; a one-click **backup download** in every browser
 - Each budget is a small set of SQLite files, **one per year**; older years load only when you open them
 - Automatic rollover on 1 January, with a **yearly backup** that is never deleted automatically
@@ -90,7 +92,7 @@ Nothing to download and no security warnings. It works in **Chrome, Edge, Brave,
 3. **Pick your currency** in Settings → General (₹ INR by default).
 4. **Add accounts**: *on-budget* for everyday money, *off-budget* for PPF, mutual funds, loans and so on.
 5. **Set your plan** in Settings → Budget: monthly budget plus Needs / Wants / Investment % for the year.
-6. **Adjust categories** in Settings → Categories (a starter set is included), give them planned amounts, then click **Fill from plan** on the Budget page.
+6. **Adjust categories** in Settings → Categories (a starter set is included), give them planned amounts, then use a month's **⋮** menu on the Budget page (e.g. *Copy last month's budget*) or type amounts directly.
 7. **Add or import transactions** and watch each bucket fill up.
 
 Coming from Actual Budget? In Actual choose **Settings → Export data**, then in Finwise choose **Import from Actual Budget** on the start screen.
@@ -100,7 +102,7 @@ Coming from Actual Budget? In Actual choose **Settings → Export data**, then i
 | Copy | When | Notes |
 |---|---|---|
 | **This browser** | Always, instantly | Works offline. Clearing your browser's *site data* for Finwise deletes this copy, so keep one of the others too |
-| **Google Drive** | If you sign in; a few seconds after each change | In the **Finwise** folder of your My Drive. Install [Google Drive for Desktop](https://www.google.com/drive/download/) to also see these files as normal files on your computer |
+| **Google Drive** | If you sign in; about 15 seconds after you stop editing, and when you close the tab | In the **Finwise** folder of your My Drive. Install [Google Drive for Desktop](https://www.google.com/drive/download/) to also see these files as normal files on your computer |
 | **Local folder** | If you choose one (Chrome and Edge only) | Every change is also written to that folder |
 | **Backup file** | When you click *Download backup* | Works in every browser. Finwise reminds you weekly if you have no other copy |
 

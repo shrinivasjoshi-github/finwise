@@ -17,7 +17,7 @@ export function CategorySelect({ value, onChange, disabled, allowNone = true, cl
       {allowNone && <option value="">{disabled ? '—' : 'Uncategorised'}</option>}
       {kinds.flatMap((k) => store.groups.filter((g) => g.kind === k).map((g) => (
         <optgroup key={g.id} label={`${BUCKET_LABEL[k]} · ${g.name}`}>
-          {store.categories.filter((c) => c.groupId === g.id && (!c.hidden || c.id === value)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {store.categories.filter((c) => c.groupId === g.id && (!c.hidden || c.id === value)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </optgroup>
       )))}
     </select>

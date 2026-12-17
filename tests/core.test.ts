@@ -3,7 +3,7 @@ import initSqlJs, { SqlJsStatic } from 'sql.js';
 import { formatMoney, parseMoney, formatShort } from '../src/core/money';
 import { MemoryFileStore } from '../src/core/files';
 import { BudgetStore } from '../src/core/store';
-import { attachEngine, computeYear, bucketStats, totals, currentBalances, recurringGrid, netWorthSeries, periodSummary } from '../src/core/budget';
+import { attachEngine, budgetPreset, computeYear, bucketStats, totals, currentBalances, recurringGrid, netWorthSeries, periodSummary } from '../src/core/budget';
 
 let SQL: SqlJsStatic;
 beforeAll(async () => {
@@ -99,6 +99,22 @@ describe('envelope budget', () => {
     expect(s.budgeted('2026-03', cat.rent.id)).toBe(rupees(20000));
     expect(s.budgeted('2026-03', cat.ppf.id)).toBe(rupees(12500));
     expect(s.budgeted('2026-03', cat.salary.id)).toBe(0);
+  });
+
+  it('month menu: copy last month, zero, and 3-month average of spending', async () => {
+    const { s, cat, bank } = await newStore();
+    s.setBudgeted('2026-05', cat.food.id, rupees(9000));
+    s.setBudgets('2026-06', budgetPreset(s, '2026-06', 'copy'));
+    expect(s.budgeted('2026-06', cat.food.id)).toBe(rupees(9000));
+    for (const [m, amt] of [['03', 6000], ['04', 9000], ['05', 12000.4]] as const)
+      s.addTransaction({ accountId: bank.id, date: `2026-${m}-10`, amount: -rupees(amt), categoryId: cat.food.id });
+    s.setBudgets('2026-06', budgetPreset(s, '2026-06', 3));
+    expect(s.budgeted('2026-06', cat.food.id)).toBe(rupees(9000)); // rounded to whole rupees
+    expect(s.budgeted('2026-06', cat.rent.id)).toBe(0);
+    s.setBudgets('2026-06', budgetPreset(s, '2026-06', 'zero'));
+    expect(s.budgeted('2026-06', cat.food.id)).toBe(0);
+    const m = computeYear(s, 2026).months[5];
+    expect(m.available - m.prevOverspent - m.budgeted).toBe(m.toBudget);
   });
 });
 

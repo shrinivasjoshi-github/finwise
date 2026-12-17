@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.2 — Tidier budget page, calmer saving
+
+- **Budget page closer to Actual:** each month has a **⋮ menu** with *Copy last month's budget*, *Set budgets to zero* and *Set budgets to 3 / 6 / 12 month average* (replaces "Fill from plan")
+- Month summary like Actual: Available funds, Overspent last month, Budgeted and a large **To Budget**
+- Needs / Wants / Investment lines are easier to read: amount, plan and % side by side
+- Removed the small "plan" text next to every category (the Budgeted column already shows it)
+- Categories are sorted **A→Z** within each group (D2 before D10)
+- Wider sidebar so account names and balances fit
+- Net worth now shows **Without off-budget** by default
+- Report charts no longer stretch: text and bars keep their shape at any widget width
+- **Calmer saving:** no "Saving…" flicker while typing; Google Drive uploads about 15 seconds after you stop editing
+- **Changed on two computers:** the default choice is now *Keep the version I'm working on*, and the question waits until you pause instead of interrupting
+- Fixed: an edit made during an upload could stay unsent until the next edit; Drive version bumps without a content change no longer cause a false "changed on two computers"
+
+
 ## 0.2.1 — Google Drive sign-in is on
 
 - **Sign in with Google** now works: keep your budget in the *Finwise* folder of your own Google Drive and use it on any computer

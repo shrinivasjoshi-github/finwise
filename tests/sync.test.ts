@@ -104,6 +104,34 @@ describe('Google Drive sync', () => {
     expect(await s.connect(remote)).toBe('synced');
   });
 
+  it('a Drive version bump without a content change is not a conflict', async () => {
+    const remote = new MemoryRemote();
+    const { s } = await device(remote);
+    await s.write('budgets/a/main.sqlite', enc('v1'));
+    await s.sync();
+    remote.get('budgets/a/main.sqlite')!.version++; // Drive moved the number only
+    await s.write('budgets/a/main.sqlite', enc('v2'));
+    expect(await s.sync()).toBe('synced');
+    expect(dec(remote.get('budgets/a/main.sqlite')!.data)).toBe('v2');
+  });
+
+  it('an edit made while uploading is uploaded too', async () => {
+    const remote = new MemoryRemote();
+    const { s } = await device(remote);
+    await s.write('budgets/a/main.sqlite', enc('v1'));
+    const up = remote.upload.bind(remote);
+    let once = true;
+    remote.upload = async (p, d, o) => {
+      if (once) { once = false; await s.write(p, enc('v2')); } // user types during the upload
+      return up(p, d, o);
+    };
+    await s.sync();
+    expect(s.pending).toBe(1);
+    await s.sync();
+    expect(dec(remote.get('budgets/a/main.sqlite')!.data)).toBe('v2');
+    expect(s.pending).toBe(0);
+  });
+
   it('removing files removes them from Drive too (old daily backups)', async () => {
     const remote = new MemoryRemote();
     const { s } = await device(remote);
