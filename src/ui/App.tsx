@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SqlJsStatic } from 'sql.js';
 import { BudgetStore, BudgetInfo } from '../core/store';
 import { attachEngine } from '../core/budget';
-import { attachBackups, dailyBackup } from '../core/backup';
+import { attachBackups, dailyBackup, manualBackup } from '../core/backup';
 import { readArchive, importAsNewBudget } from '../core/archive';
 import { readActualExport, importActual, ActualPreview } from '../core/importers';
 import { GroupKind, BUCKET_LABEL } from '../core/types';
 import { createSampleBudget } from '../core/sample';
-import { platform } from '../platform/platform';
+import { platform, data, useData } from '../platform/platform';
 import { Ctx, Page } from './ctx';
 import { Modal } from './components';
 import { Sidebar } from './Sidebar';
@@ -20,7 +20,7 @@ import logo from '../../assets/logo.svg';
 
 export function setupStore(s: BudgetStore) {
   attachEngine(s);
-  attachBackups(s, platform.copyOut);
+  attachBackups(s);
 }
 
 export async function openBudget(SQL: SqlJsStatic, id: string) {
@@ -31,27 +31,134 @@ export async function openBudget(SQL: SqlJsStatic, id: string) {
 
 export function App({ SQL }: { SQL: SqlJsStatic }) {
   const [store, setStore] = useState<BudgetStore | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [stage, setStage] = useState<'loading' | 'gate' | 'ready'>('loading');
   const [error, setError] = useState('');
+  const storeRef = useRef<BudgetStore | null>(null);
+  storeRef.current = store;
 
-  useEffect(() => {
+  const openLast = useCallback(async () => {
     const last = getPrefs().lastBudget;
-    (async () => {
-      if (last) {
-        try {
-          setStore(await openBudget(SQL, last));
-        } catch (e) {
-          setError(`Could not open your last budget: ${(e as Error).message}`);
-        }
+    if (last) {
+      try {
+        setStore(await openBudget(SQL, last));
+      } catch (e) {
+        setError(`Could not open your last budget: ${(e as Error).message}`);
       }
-      setLoading(false);
-    })();
+    }
+    setStage('ready');
   }, [SQL]);
 
-  if (loading) return <div className="welcome"><img src={logo} width={64} alt="" /></div>;
-  if (!store)
-    return <Welcome SQL={SQL} error={error} onOpen={(s) => { setError(''); setStore(s); }} />;
-  return <Shell key={store.info.id} store={store} onClose={() => { void store.flush(); setPrefs({ lastBudget: null }); setStore(null); }} />;
+  useEffect(() => {
+    // Signed in to Google Drive before? Offer to reconnect first, so the newest copy is used.
+    if (data.wasConnected && data.state.driveAvailable) setStage('gate');
+    else void openLast();
+  }, [openLast]);
+
+  useEffect(() => {
+    // Another computer changed the open budget: reload it from the updated files.
+    data.onRemoteChange(async (paths) => {
+      const s = storeRef.current;
+      if (!s || !paths.some((p) => p.startsWith(`budgets/${s.info.id}/`))) return;
+      try {
+        setStore(await BudgetStore.open(SQL, platform.fs, s.info.id, { setup: setupStore }));
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    });
+    return () => data.onRemoteChange(undefined);
+  }, [SQL]);
+
+  let body;
+  if (stage === 'loading') body = <div className="welcome"><img src={logo} width={64} alt="" /></div>;
+  else if (stage === 'gate') body = <DriveGate onDone={() => void openLast()} />;
+  else if (!store) body = <Welcome SQL={SQL} error={error} onOpen={(s) => { setError(''); setStore(s); }} />;
+  else body = <Shell key={store.info.id} store={store} onClose={() => { void store.flush(); setPrefs({ lastBudget: null }); setStore(null); }} />;
+  return <>{body}{stage === 'ready' && <DataModals store={store} />}</>;
+}
+
+// ───────────────────────── Google Drive: reconnect, unlock, conflicts ─────────────────────────
+
+function DriveGate({ onDone }: { onDone(): void }) {
+  const d = useData();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [pw, setPw] = useState('');
+  const go = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setErr('');
+    try {
+      if ((await fn()) !== 'locked') onDone();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="welcome">
+      <div className="card" style={{ maxWidth: 460 }}>
+        <img src={logo} width={52} alt="Finwise logo" />
+        <h1>Welcome back</h1>
+        {d.status === 'locked' ? (
+          <>
+            <p className="muted">Your Google Drive copy is protected with a password. Enter it to continue.</p>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input className="inp" type="password" autoFocus placeholder="Drive password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go(() => data.unlock(pw))} />
+              <button className="btn primary" disabled={busy || !pw} onClick={() => go(() => data.unlock(pw))}>Unlock</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="muted">Sign in to Google Drive to get your latest budget{d.account ? <> (<b>{d.account}</b>)</> : ''}.</p>
+            <button className="btn primary" disabled={busy} onClick={() => go(() => data.connectDrive())}>{busy ? 'Checking Google Drive…' : 'Continue with Google Drive'}</button>
+          </>
+        )}
+        <p style={{ marginTop: 14 }}><button className="btn bare" disabled={busy} onClick={onDone}>Continue offline</button></p>
+        <p className="faint" style={{ fontSize: 12 }}>Offline, Finwise uses the copy saved in this browser. Your changes are sent to Drive the next time you connect.</p>
+        {err && <div className="err">{err}</div>}
+      </div>
+    </div>
+  );
+}
+
+function DataModals({ store }: { store: BudgetStore | null }) {
+  const d = useData();
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setErr('');
+    try {
+      await fn();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (d.status === 'locked')
+    return (
+      <Modal title="Unlock your Google Drive copy" onClose={() => {}} footer={<button className="btn primary" disabled={busy || !pw} onClick={() => run(() => data.unlock(pw))}>Unlock</button>}>
+        <p className="muted">This budget's Google Drive copy is protected with a password. Until you unlock it, changes are kept on this computer only.</p>
+        <div className="f"><label>Password</label><input type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && pw && run(() => data.unlock(pw))} /></div>
+        {err && <div className="err">{err}</div>}
+      </Modal>
+    );
+  if (d.conflicts.length) {
+    const ids = [...new Set(d.conflicts.map((p) => p.split('/')[1]))];
+    return (
+      <Modal title="Changed on two computers" onClose={() => {}} footer={<>
+        <button className="btn" disabled={busy} onClick={() => run(async () => { if (store) await manualBackup(store); await data.resolve('remote'); })}>Use the Google Drive version</button>
+        <button className="btn primary" disabled={busy} onClick={() => run(() => data.resolve('local'))}>Keep this computer's version</button>
+      </>}>
+        <p>{ids.length === 1 ? 'A budget was' : `${ids.length} budgets were`} changed on this computer and, separately, on another computer or browser. Finwise can keep only one version.</p>
+        <p className="muted">If you use the Google Drive version, a backup of this computer's version is made first. Google Drive also keeps earlier versions of each file for about 30 days.</p>
+        {err && <div className="err">{err}</div>}
+      </Modal>
+    );
+  }
+  return null;
 }
 
 function Shell({ store, onClose }: { store: BudgetStore; onClose(): void }) {
@@ -66,7 +173,7 @@ function Shell({ store, onClose }: { store: BudgetStore; onClose(): void }) {
 
   useEffect(() => {
     // Daily backup when a budget is shown, then once an hour while the app stays open.
-    const backup = () => void dailyBackup(store, platform.copyOut).catch((e) => toast('Backup failed: ' + (e as Error).message, { error: true }));
+    const backup = () => void dailyBackup(store).catch((e) => toast('Backup failed: ' + (e as Error).message, { error: true }));
     const t = setTimeout(backup, 3000);
     const iv = setInterval(backup, 60 * 60 * 1000);
     return () => {
@@ -91,11 +198,14 @@ function Shell({ store, onClose }: { store: BudgetStore; onClose(): void }) {
       }
     };
     window.addEventListener('keydown', key);
-    const flush = () => void store.flush();
-    window.addEventListener('beforeunload', flush);
+    const flush = () => void store.flush().then(() => data.flush());
+    const hidden = () => document.visibilityState === 'hidden' && flush();
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', hidden);
     return () => {
       window.removeEventListener('keydown', key);
-      window.removeEventListener('beforeunload', flush);
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', hidden);
     };
   }, [store, toast]);
 
@@ -129,10 +239,11 @@ function Welcome({ SQL, onOpen, error }: { SQL: SqlJsStatic; onOpen(s: BudgetSto
   const [err, setErr] = useState(error);
   const [busy, setBusy] = useState(false);
   const [actual, setActual] = useState<ActualPreview | null>(null);
+  const d = useData();
 
   useEffect(() => {
     BudgetStore.listBudgets(platform.fs).then(setList);
-  }, []);
+  }, [d.lastSynced]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -174,7 +285,17 @@ function Welcome({ SQL, onOpen, error }: { SQL: SqlJsStatic; onOpen(s: BudgetSto
       <div className="card">
         <img src={logo} width={52} alt="Finwise logo" />
         <h1>Welcome to Finwise</h1>
-        <p className="muted" style={{ marginTop: 0 }}>Private, offline budgeting built around Needs, Wants and Investment. Your data stays on this computer.</p>
+        <p className="muted" style={{ marginTop: 0 }}>Private budgeting built around Needs, Wants and Investment. Your data stays with you: in this browser, and in your own Google Drive if you sign in.</p>
+        {d.driveAvailable && (
+          d.account ? (
+            <div className="note ok">Google Drive: <b>{d.account}</b> {d.status === 'synced' ? '✓ up to date' : d.status === 'syncing' ? '· checking…' : ''}</div>
+          ) : (
+            <div className="gcard">
+              <div><b>Keep your budget safe in your Google Drive</b><span>Use it on any computer. Finwise can see only the files it creates.</span></div>
+              <button className="btn primary" disabled={busy} onClick={() => run(async () => { await data.connectDrive(); })}>Sign in with Google</button>
+            </div>
+          )
+        )}
         {list && list.length > 0 && (
           <>
             <h3 style={{ fontSize: 13, margin: '18px 0 8px' }}>Open a budget</h3>
@@ -201,7 +322,7 @@ function Welcome({ SQL, onOpen, error }: { SQL: SqlJsStatic; onOpen(s: BudgetSto
           <button className="btn bare" disabled={busy} onClick={() => run(async () => { const s = await createSampleBudget(SQL, platform.fs, setupStore); setPrefs({ lastBudget: s.info.id }); onOpen(s); })}>Explore with sample data</button>
         </div>
         {err && <div className="err">{err}</div>}
-        {platform.kind === 'browser' && <div className="note">Preview mode: data is kept in this browser only. Use the desktop app for real use.</div>}
+        {!d.account && <p className="faint" style={{ fontSize: 12, marginTop: 14 }}>Without Google Drive, your budget is saved in this browser on this computer. Use Settings → Data & backups → Download backup now and then.</p>}
       </div>
       {actual && <ActualMapModal SQL={SQL} preview={actual} onClose={() => setActual(null)} onDone={onOpen} />}
     </div>

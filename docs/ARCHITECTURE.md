@@ -4,21 +4,25 @@ Goal: data is **safe, private, fast**, and the app stays light over the years, b
 
 ---
 
-## 1. Two separate places on disk
+## 1. Where things live (v0.2: web app)
 
-| What | macOS | Windows | In git? |
-|------|-------|---------|---------|
-| **Source code** (developers only) | `~/Developer/<app-name>/` | `C:\Users\<you>\Developer\<app-name>\` | ✅ yes, this is the GitHub repo |
-| **Installed app** (program files) | `/Applications/Finwise.app` | `C:\Users\<you>\AppData\Local\Programs\Finwise\` | ❌ |
-| **Your data** (budgets, backups, settings) | `~/Library/Application Support/Finwise/` | `C:\Users\<you>\AppData\Roaming\Finwise\` | ❌ never |
+> v0.1 was an Electron desktop app. Unsigned desktop installers are blocked by macOS Gatekeeper and Windows Smart App Control, and signing costs money every year, so from v0.2 Finwise is a **web app (PWA)** served free from GitHub Pages. The data model below is unchanged; only where the files are kept changed.
 
-The data folder name comes from the app's **fixed internal ID**, not its display name, so renaming the app later never moves your data. This is the standard layout for desktop apps on both systems: the program and the data are separate, so **updating or uninstalling the app never touches your data**. The data folder can be moved (e.g. into OneDrive or iCloud) in Settings → Data.
+| What | Where | In git? |
+|------|-------|---------|
+| **Source code** | this GitHub repo | ✅ |
+| **The app** | `https://<owner>.github.io/finwise/`, cached by the browser's service worker so it opens offline | built from git |
+| **Your data, copy 1 (always)** | the browser's IndexedDB database `finwise` (per browser, per computer) | ❌ never |
+| **Your data, copy 2 (optional)** | **Finwise** folder in the user's own Google Drive | ❌ never |
+| **Your data, copy 3 (optional)** | a local folder the user picks (Chrome/Edge only) | ❌ never |
+| **App preferences** | browser `localStorage` (`finwise.prefs`): theme, font, colours, last budget | ❌ |
+
+Updates replace only the app files; the data copies are never touched by an update.
 
 ## 2. Inside the data folder
 
 ```
 Finwise/
-├── settings.json                    app-wide settings: theme, font, last opened budget, window size
 └── budgets/
     └── my-finances-7f3a/            one folder per budget file (e.g. "My Finances")
         ├── budget.json              name, currency, number format, created, format version
@@ -134,3 +138,22 @@ Trade-off: the whole of a loaded year lives in memory. A household's year (a few
 **Money** is stored as whole numbers of the smallest unit (paise / cents), never as floating point.
 
 **Encryption (v0.2)** will need an encrypted SQLite build for WebAssembly or file-level encryption of the `.sqlite` bytes before they are written; the file layout above does not change.
+
+
+## 11. Google Drive sync (v0.2)
+
+Code: `src/core/sync.ts` (logic, no browser APIs, fully unit-tested with an in-memory Drive) and `src/platform/drive.ts` (Drive REST API + Google Identity Services).
+
+- **Local first.** `SyncedFileStore` wraps the IndexedDB store. Every write lands in IndexedDB immediately; the path is added to a persisted *dirty* list and uploaded ~4 s later, on page hide, and when the connection returns.
+- **Permission.** Only `drive.file`: Finwise sees just the files it created. Each file carries `appProperties` `fw=1`, `fwpath=<finwise path>`, `fwenc=0|1`; folders mirror the paths under *My Drive/Finwise*.
+- **Versions.** For each path the device remembers the Drive `version` it last synced (*base*). On sync:
+  - remote version = base → nothing to fetch;
+  - remote changed, local not dirty → download (budget.json, main.sqlite and the current and previous year eagerly; older years and backups lazily on first read);
+  - remote changed **and** local dirty → **conflict** unless the bytes are identical. Nothing is overwritten until the user picks *Keep this computer's version* or *Use the Google Drive version* (a backup is made first in the second case);
+  - removed in Drive and not dirty here → removed here.
+- **First connection** on a device: everything already in the browser is treated as new and uploaded; files only in Drive are downloaded.
+- **Open budget changed elsewhere** → the app reloads it from the new files.
+- **Encryption (optional).** PBKDF2-SHA256 (310,000 rounds) → AES-GCM-256 via Web Crypto. A check file `.finwise-key.json` (salt + encrypted known text) lets other devices verify the password. The password and key never leave the browser; the key is kept only in memory.
+- **Sign-in** is a Google token in memory (about 1 hour). When it expires, changes keep saving locally and the sidebar offers *Connect to Google Drive*.
+- **Offline app.** `src/sw.js` (filled in at build time with the version and file list) caches the app. A new version installs in the background and waits; the app shows *A new version of Finwise is ready → Reload*.
+- **Security.** The published page has a Content Security Policy that allows scripts only from Finwise itself and Google sign-in, and network connections only to Google's APIs.

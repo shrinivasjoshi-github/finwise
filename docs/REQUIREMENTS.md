@@ -1,5 +1,7 @@
 # Requirements (v0.8)
 
+> **Update (v0.2):** Finwise is now delivered as a free web app with optional Google Drive sync instead of desktop installers (unsigned installers are blocked by macOS and Windows). See [ARCHITECTURE.md §1 and §11](ARCHITECTURE.md).
+>
 > This is the planning document Finwise v0.1 was built from. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](../CHANGELOG.md).
 > App name: **Finwise** (financial + wisdom). The display name can change later: the app uses a fixed internal ID, see REPO-6.
 

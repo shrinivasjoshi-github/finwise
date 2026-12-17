@@ -7,15 +7,17 @@
 
 # Finwise
 
-*Financial + wisdom.* **Private, offline budgeting for macOS and Windows, built around Needs, Wants and Investment.**
+*Financial + wisdom.* **Private budgeting built around Needs, Wants and Investment. A free web app for Mac and Windows: nothing to install, works offline, keeps your data with you.**
+
+<p align="center"><a href="https://shrinivasjoshi-github.github.io/finwise/"><b>▶ Open Finwise</b></a></p>
 
 Plan your month top-down (*"₹1,40,000: 50% Needs, 20% Wants, 30% Investment"*), then give every rupee a job bottom-up with envelope budgeting. Finwise shows where the two agree, where you overspent and how much you really invested.
 
-Your data never leaves your computer. No account, no cloud, no bank logins.
+Your data stays with you: in your browser, and in **your own Google Drive** if you choose. Finwise has no server, no Finwise account and no bank logins.
 
 > **Use at your own risk.** Finwise is free software provided as is, with no warranty. Please read the [Disclaimer](#%EF%B8%8F-disclaimer) before relying on it.
 
-> Status: **v0.1, first release.** Works day to day; expect rough edges. See the [Roadmap](#%EF%B8%8F-roadmap).
+> Status: **v0.2.** Finwise is now a web app with optional Google Drive sync. Expect rough edges. See the [Roadmap](#%EF%B8%8F-roadmap).
 
 ---
 
@@ -47,53 +49,62 @@ Your data never leaves your computer. No account, no cloud, no bank logins.
 - View by month, quarter or year, for any year
 
 **Private and safe**
-- 100% offline. Each budget is a small folder of SQLite files, **one per year**, so the app stays fast over the years; older years open on demand
+- **Works offline.** Every change is saved in your browser first; no internet needed
+- **Google Drive sync (optional):** your budget is kept in a *Finwise* folder in **your own** Google Drive and works on any computer. Finwise can only see the files it creates
+- **Password-protect the Drive copy (optional):** files are encrypted in your browser before upload
+- **Changed on two computers?** Finwise asks which version to keep and never overwrites silently
+- **Local folder copy** in Chrome and Edge; a one-click **backup download** in every browser
+- Each budget is a small set of SQLite files, **one per year**; older years load only when you open them
 - Automatic rollover on 1 January, with a **yearly backup** that is never deleted automatically
 - Autosave, **daily backups** (last 30 kept), manual backup, restore as a new budget
-- Copy backups to a **second folder** (USB drive, OneDrive, iCloud)
-- **Export the whole budget or a single year** and import it on another computer
+- **Export the whole budget or a single year** and import it anywhere
 - Lock a year against accidental changes
-- No telemetry, no network calls
-- App lock with PIN and encryption *(planned for v0.2)*
+- No telemetry, no ads, no Finwise server
 
 **Make it yours**
 - Currency selector, Indian / International / European number format, date format, hide decimals
 - Light, Soft light, Dark or System theme; Inter, Calibri or system font; bucket colours
 
-## 📥 Download
+## ▶ Open Finwise
 
-Download the latest version from the **[Releases page](https://github.com/shrinivasjoshi-github/finwise/releases)**.
+**[https://shrinivasjoshi-github.github.io/finwise/](https://shrinivasjoshi-github.github.io/finwise/)**
 
-| Platform | File |
-|----------|------|
-| macOS 12+ (Apple Silicon & Intel) | `Finwise-x.y.z-universal.dmg` |
-| Windows 10 / 11 (64-bit) | `Finwise-Setup-x.y.z.exe` |
-| Linux (bonus, untested) | `Finwise-x.y.z.AppImage` |
+Nothing to download and no security warnings. It works in **Chrome, Edge, Brave, Safari and Firefox** on Mac and Windows.
 
-**macOS:** open the `.dmg` and drag Finwise into Applications.
-**Windows:** run the installer.
+**Install it as an app (optional, recommended):** it gets its own icon and window and opens even without internet.
 
-> **First launch warning:** the builds are not code-signed yet.
-> **macOS:** if the app won't open, go to System Settings → Privacy & Security → **Open Anyway**.
-> **Windows:** if SmartScreen appears, click **More info → Run anyway**.
+| Browser | How |
+|---|---|
+| Chrome, Edge, Brave | Click the **Install** icon at the right of the address bar (or menu ⋮ → *Install Finwise*) |
+| Safari on Mac | **File → Add to Dock** |
+| Firefox | Bookmark it; Firefox has no install option on desktop |
+
+**Updates are automatic.** When a new version is released, Finwise shows **"A new version of Finwise is ready → Reload"**. Your data is not touched by updates. Every version is listed on the [Releases page](https://github.com/shrinivasjoshi-github/finwise/releases).
+
+> Phones: Finwise opens on phones too, but the screens are designed for computers for now.
 
 ## 🚀 Getting started
 
-1. **Create a budget**, or click **Explore with sample data** to try Finwise with made-up numbers first.
-2. **Pick your currency** in Settings → General (₹ INR by default).
-3. **Add accounts**: *on-budget* for everyday money, *off-budget* for PPF, mutual funds, loans and so on.
-4. **Set your plan** in Settings → Budget: monthly budget plus Needs / Wants / Investment % for the year.
-5. **Adjust categories** in Settings → Categories (a starter set is included), give them planned amounts, then click **Fill from plan** on the Budget page.
-6. **Add or import transactions** and watch each bucket fill up.
+1. **Open Finwise** and, if you like, **Sign in with Google** to keep your budget in your Google Drive.
+2. **Create a budget**, or click **Explore with sample data** to try Finwise with made-up numbers first.
+3. **Pick your currency** in Settings → General (₹ INR by default).
+4. **Add accounts**: *on-budget* for everyday money, *off-budget* for PPF, mutual funds, loans and so on.
+5. **Set your plan** in Settings → Budget: monthly budget plus Needs / Wants / Investment % for the year.
+6. **Adjust categories** in Settings → Categories (a starter set is included), give them planned amounts, then click **Fill from plan** on the Budget page.
+7. **Add or import transactions** and watch each bucket fill up.
 
 Coming from Actual Budget? In Actual choose **Settings → Export data**, then in Finwise choose **Import from Actual Budget** on the start screen.
 
-## 💾 Your data
+## 💾 Where your data is saved
 
-| OS | Location |
-|----|----------|
-| macOS | `~/Library/Application Support/Finwise/` |
-| Windows | `%APPDATA%\Finwise\` |
+| Copy | When | Notes |
+|---|---|---|
+| **This browser** | Always, instantly | Works offline. Clearing your browser's *site data* for Finwise deletes this copy, so keep one of the others too |
+| **Google Drive** | If you sign in; a few seconds after each change | In the **Finwise** folder of your My Drive. Install [Google Drive for Desktop](https://www.google.com/drive/download/) to also see these files as normal files on your computer |
+| **Local folder** | If you choose one (Chrome and Edge only) | Every change is also written to that folder |
+| **Backup file** | When you click *Download backup* | Works in every browser. Finwise reminds you weekly if you have no other copy |
+
+All of this is in **Settings → Data & backups**.
 
 ```
 Finwise/
@@ -103,7 +114,7 @@ Finwise/
   backups/<budget>/daily|yearly|manual/*.zip
 ```
 
-Uninstalling or updating the app keeps your data. To move to a new computer, use **Settings → Data & backups → Export everything**, then **Import Finwise export** on the new computer. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+**New computer?** Open Finwise and sign in with the same Google account; your budgets appear. Without Google Drive, use **Export everything** and then **Import Finwise export** on the new computer. Please don't edit or move the files in the Drive folder by hand. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## 🛠️ Build from source
 
@@ -113,20 +124,30 @@ Requires **Node.js 22 LTS** and Git.
 git clone https://github.com/shrinivasjoshi-github/finwise.git
 cd finwise
 npm install
-npm run dev        # run the desktop app in development mode
-npm run dev:web    # or: run the UI in a browser (data kept in the browser, for testing)
+npm run dev        # run Finwise at http://localhost:5183 while you change the code
 npm test           # run the tests
-npm run dist       # build an installer for your OS into ./release
+npm run build      # build the web app into ./dist
+npm run preview    # try the built app (offline mode and updates work here)
 ```
 
-Installers for macOS, Windows and Linux are built by GitHub Actions when a `v*` tag is pushed, and attached to a GitHub Release.
+Google Drive sign-in needs a Google OAuth client ID in `VITE_GOOGLE_CLIENT_ID` (for example in a `.env.local` file). Without it, Finwise works fully but without Drive.
+
+### Publishing a new version
+
+```bash
+npm version patch          # 0.2.0 → 0.2.1 (use minor for new features)
+git push --follow-tags
+```
+
+The `v*` tag starts GitHub Actions: it tests, builds and publishes the web app to GitHub Pages and creates a Release with the link. Open copies of Finwise then show the **Reload** prompt. Pushing to `main` without a tag only runs the tests; users get nothing until you tag a version.
 
 ## 🗺️ Roadmap
 
 | Version | Planned |
 |---|---|
-| **v0.1** (this) | Budgets, on/off-budget accounts, transactions, transfers, splits, undo; N/W/I plan; Envelope + Tracking; 3-month view; Recurring; CSV + Actual import; full and year export/import; yearly files with rollover; backups; reports dashboard; Mac + Windows installers |
-| **v0.2** | App lock (4-digit PIN, 6-digit master PIN, encrypted files and backups), rules, schedules, reconcile, Excel and OFX/QIF import, more widgets |
+| v0.1 | Budgets, on/off-budget accounts, transactions, transfers, splits, undo; N/W/I plan; Envelope + Tracking; 3-month view; Recurring; CSV + Actual import; full and year export/import; yearly files with rollover; backups; reports dashboard |
+| **v0.2** (this) | Web app: no install, works offline, automatic updates; Google Drive sync with conflict handling; optional password-protected Drive copy; local folder copy; backup reminder |
+| Next | App lock (PIN), phone-friendly screens, rules, schedules, reconcile, Excel and OFX/QIF import, more widgets |
 | Later | Tags, goals, custom reports, phone companion (to be decided) |
 
 Full planning document: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
@@ -163,7 +184,7 @@ Donations are completely optional and never unlock anything.
 
 - **Free to use** for personal or commercial purposes, forever.
 - **Free to copy, change and share** the code, as long as the licence notice stays with it ([MIT licence](LICENSE)).
-- **Your data is yours.** It stays on your computer. Finwise has no servers, no accounts and no tracking.
+- **Your data is yours.** It stays in your browser and, if you choose, in your own Google Drive. Finwise has no servers, no Finwise accounts and no tracking.
 - **No warranty, no liability, not financial advice.** See the [Disclaimer](#%EF%B8%8F-disclaimer) below.
 
 ## 🎨 The logo
@@ -181,7 +202,7 @@ The logo was **created with AI** (Claude) for this project. It needs **no credit
 - **The idea** comes from general, widely used budgeting practice (the Needs / Wants / Investment split and envelope budgeting) and from the author's own experience of managing a household budget over the years.
 - **Feature inspiration:** [Actual Budget](https://actualbudget.org/). Finwise is an independent project, shares no code with Actual and is not affiliated with it.
 - **Design and code** were created by the author **together with [Claude](https://claude.com/claude-code)**, Anthropic's AI assistant, used as a co-developer for requirements, design, code and documentation. Every change was reviewed and accepted by the author.
-- Built with Electron, React, TypeScript, [sql.js](https://github.com/sql-js/sql.js), [fflate](https://github.com/101arrowz/fflate) and [Papa Parse](https://www.papaparse.com/). Fonts: [Inter](https://rsms.me/inter/) and [Carlito](https://github.com/googlefonts/carlito) (SIL Open Font Licence).
+- Built with React, TypeScript, Vite, [sql.js](https://github.com/sql-js/sql.js), [fflate](https://github.com/101arrowz/fflate) and [Papa Parse](https://www.papaparse.com/). Fonts: [Inter](https://rsms.me/inter/) and [Carlito](https://github.com/googlefonts/carlito) (SIL Open Font Licence).
 
 ## ⚠️ Disclaimer
 
@@ -190,12 +211,12 @@ The logo was **created with AI** (Claude) for this project. It needs **no credit
 1. **No warranty.** Finwise is provided **"as is"**, without warranty of any kind, express or implied, including fitness for a particular purpose, accuracy or freedom from bugs (see the [MIT licence](LICENSE)).
 2. **No liability.** The author(s) and contributors are **not responsible or liable** for any loss, damage, cost or consequence arising from using, or being unable to use, Finwise. That includes **data loss or corruption, wrong calculations, missed payments, financial decisions, or security incidents**.
 3. **Not financial advice.** Finwise is a record-keeping tool. Nothing it shows (targets, percentages, reports, alerts) is financial, investment, tax or legal advice. Consult a qualified professional for those.
-4. **Your responsibility.** You are responsible for the data you enter, for **checking important numbers** against your bank and official statements, and for **keeping backups**. Finwise makes backups automatically, but please also keep a copy somewhere else (a second drive or cloud folder).
-5. **Security limits.** Finwise v0.1 has no app lock: anyone who can use your computer account can open it. The planned app lock (v0.2) uses short numeric PINs for convenience; it keeps out casual access, **not a determined attacker** who has your files or your computer.
+4. **Your responsibility.** You are responsible for the data you enter, for **checking important numbers** against your bank and official statements, and for **keeping backups**. Finwise makes backups automatically, but please also keep a copy somewhere else (Google Drive, a local folder or a downloaded backup).
+5. **Security limits.** Finwise has no app lock yet: anyone who can use your computer and browser can open it. If you use Google Drive, the security of your budget there depends on your Google account, so use a strong password and 2-step verification. The optional Drive password cannot be recovered if you forget it.
 6. **AI-assisted code.** Parts of Finwise were written with the help of an AI assistant. The code is reviewed and tested, but like any software it may contain mistakes. Report anything suspicious through [Issues](https://github.com/shrinivasjoshi-github/finwise/issues).
 7. **Third-party files.** Imports from banks or other apps (CSV, Actual exports) depend on those files being correct. Always review the import preview and your balances after importing.
 
-By downloading or using Finwise you accept these terms.
+By using Finwise you accept these terms.
 
 ## 📄 License
 

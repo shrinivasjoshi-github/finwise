@@ -8,10 +8,12 @@ export interface Prefs {
   monthsShown: 1 | 2 | 3;
   lastBudget: string | null;
   nwWithOff: boolean;
+  /** When a backup file was last downloaded (ms). Used for the reminder when Drive is not used. */
+  lastDownload: number | null;
 }
 
 export const DEFAULT_COLORS = { NEEDS: '#2b8fed', WANTS: '#5f91b8', INVESTMENT: '#45b29d', INCOME: '#27ab83' };
-const DEFAULTS: Prefs = { theme: 'light', font: 'inter', colors: DEFAULT_COLORS, monthsShown: 3, lastBudget: null, nwWithOff: true };
+const DEFAULTS: Prefs = { theme: 'light', font: 'inter', colors: DEFAULT_COLORS, monthsShown: 3, lastBudget: null, nwWithOff: true, lastDownload: null };
 const KEY = 'finwise.prefs';
 
 let prefs: Prefs = load();

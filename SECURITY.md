@@ -1,6 +1,6 @@
 # Security policy
 
-Finwise stores personal financial data on the user's own computer, so security reports are taken seriously.
+Finwise stores personal financial data in the user's browser and, optionally, in the user's own Google Drive, so security reports are taken seriously.
 
 ## Reporting a problem
 Please **do not open a public issue** for security problems. Instead use GitHub's private reporting:
@@ -9,10 +9,13 @@ Please **do not open a public issue** for security problems. Instead use GitHub'
 Include what you found, how to reproduce it, and which version and OS you used. Please don't include real financial data.
 
 ## Scope
-- Reading or writing files outside the Finwise data folder
 - Code running from a crafted import file (CSV, Finwise export, Actual export)
-- Data being sent anywhere over the network (Finwise makes no network calls)
+- Data being sent anywhere other than the user's own Google Drive
+- Finwise reading Google Drive files it did not create (it only asks for the `drive.file` permission)
+- Weaknesses in the optional password protection of the Drive copy (PBKDF2-SHA256 + AES-GCM-256, in the browser)
+- Bypassing the Content Security Policy of the published app
 
 ## Known limits
-- v0.1 has **no app lock and no encryption at rest**: anyone with access to your computer account can read the data folder. App lock and encryption are planned for v0.2.
-- Builds are not code-signed yet.
+- There is **no app lock yet**: anyone who can use your computer and browser can open Finwise.
+- The copy in the browser is not encrypted. The Google Drive copy is encrypted only if you turn on the Drive password.
+- Google Drive access is as safe as your Google account: use a strong password and 2-step verification.

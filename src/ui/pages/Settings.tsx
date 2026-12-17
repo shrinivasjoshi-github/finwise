@@ -8,8 +8,8 @@ import { listBackups, manualBackup, BackupEntry } from '../../core/backup';
 import { CommitInput, Modal, Switch } from '../components';
 import { DeleteCategoryModal, PromptModal, bucketColor } from './Budget';
 import { CategorySelect } from './Account';
-import { usePrefs, setPrefs, DEFAULT_COLORS } from '../prefs';
-import { platform } from '../../platform/platform';
+import { usePrefs, setPrefs, getPrefs, DEFAULT_COLORS } from '../prefs';
+import { platform, data, useData } from '../../platform/platform';
 import { REPO_URL } from '../Sidebar';
 import logo from '../../../assets/logo.svg';
 
@@ -250,11 +250,12 @@ function Data() {
   return (
     <>
       <h2>Data & backups</h2>
+      <WhereSaved />
       <h3>Export</h3>
       <div className="desc">A safety copy you can save anywhere (USB drive, cloud folder). Exports open in Finwise on any computer.</div>
       <div className="scard">
         <Row title="Export everything" desc="All years, accounts, categories and settings.">
-          <button className="btn" disabled={busy} onClick={() => run(async () => { const p = await platform.saveFile(`${safeName}-full-${todayISO()}.finwise.zip`, await exportFull(store), zip); if (p) toast('Exported to ' + p); })}>Export…</button>
+          <button className="btn" disabled={busy} onClick={() => run(async () => { const p = await platform.saveFile(`${safeName}-full-${todayISO()}.finwise.zip`, await exportFull(store), zip); setPrefs({ lastDownload: Date.now() }); if (p) toast('Exported to ' + p); })}>Export…</button>
         </Row>
         <Row title="Export one year" desc="That year's transactions plus accounts and categories. Import it on another computer to add or replace that year.">
           <select value={expYear} onChange={(e) => setExpYear(+e.target.value)}>{years.map((y) => <option key={y}>{y}</option>)}</select>
@@ -279,16 +280,9 @@ function Data() {
         </Row>
       </div>
       <h3>Backups</h3>
-      <div className="desc">Finwise backs up automatically once a day (keeps 30) and at every year end (kept forever). Backups live in the data folder.</div>
+      <div className="desc">Finwise backs up automatically once a day (keeps 30) and at every year end (kept forever). Backups are stored with your data, so they are also in Google Drive and your local folder when those are on.</div>
       <div className="scard">
-        <Row title="Data folder" desc={platform.dataPath}>{platform.kind === 'electron' && <button className="btn" onClick={() => platform.revealData()}>Show</button>}</Row>
-        <Row title="Second backup folder" desc={store.settings.secondBackupDir || 'Also copy each backup to another folder, e.g. a USB drive or a synced folder.'}>
-          {platform.kind === 'electron' ? <>
-            <button className="btn" onClick={() => run(async () => { const d = await platform.chooseFolder(); if (d) act(() => store.updateSettings({ secondBackupDir: d }), 'Second backup folder set'); })}>Choose…</button>
-            {store.settings.secondBackupDir && <button className="btn bare" onClick={() => act(() => store.updateSettings({ secondBackupDir: '' }))}>Remove</button>}
-          </> : <span className="faint">Desktop app only</span>}
-        </Row>
-        <Row title="Back up now"><button className="btn" disabled={busy} onClick={() => run(async () => { await manualBackup(store, platform.copyOut); await refresh(); toast('Backup made'); })}>Back up now</button></Row>
+        <Row title="Back up now"><button className="btn" disabled={busy} onClick={() => run(async () => { await manualBackup(store); await refresh(); toast('Backup made'); })}>Back up now</button></Row>
         <div style={{ maxHeight: 260, overflow: 'auto' }}>
           {backups.map((b) => (
             <div key={b.path} className="srow" style={{ padding: '7px 16px' }}>
@@ -313,7 +307,7 @@ function Data() {
           <button className="btn" onClick={() => run(async () => { const info = await importAsNewBudget(store.SQL, platform.fs, replace); setReplace(null); toast(`Imported as new budget "${info.name}"`); })}>Import as new budget</button>
           <button className="btn primary" onClick={() => run(async () => {
             if (store.isLocked(replace.manifest.year!)) throw new Error(`${replace.manifest.year} is locked. Unlock it first.`);
-            await manualBackup(store, platform.copyOut);
+            await manualBackup(store);
             await replaceYear(store, replace);
             setReplace(null);
             await refresh();
@@ -322,6 +316,102 @@ function Data() {
         </>}>
           <p>From “{replace.manifest.budgetName}”, exported {replace.manifest.createdAt.slice(0, 10)}, with {replace.manifest.counts.transactions} transactions.</p>
           <p className="note">Replacing removes every {replace.manifest.year} transaction and budget amount in “{store.settings.name}” and puts the exported ones in. A backup is made first, and later years are recalculated.</p>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+/** Settings → Data & backups → where the data is saved: this browser, Google Drive, a local folder. */
+function WhereSaved() {
+  const store = useStore();
+  const d = useData();
+  const { toast } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [pwModal, setPwModal] = useState<'on' | 'off' | null>(null);
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [err, setErr] = useState('');
+  const run = async (fn: () => Promise<unknown>, done?: string) => {
+    setBusy(true);
+    setErr('');
+    try {
+      await fn();
+      if (done) toast(done);
+      return true;
+    } catch (e) {
+      setErr((e as Error).message);
+      toast((e as Error).message, { error: true });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const safeName = store.settings.name.replace(/[^\w-]+/g, '-');
+  const last = getPrefs().lastDownload;
+  const when = (t: number | null) => (t ? new Date(t).toLocaleString() : 'never');
+  const driveDesc = !d.driveAvailable
+    ? 'Google Drive sign-in is not set up in this version of Finwise yet.'
+    : d.account
+      ? `${d.account} · ${d.status === 'synced' ? 'up to date' : d.status === 'pending' ? `${d.pending} change(s) waiting` : d.status === 'offline' ? 'offline, will sync later' : d.status === 'off' || d.status === 'signin' ? 'not connected right now' : d.status} · last synced ${when(d.lastSynced)}. Files are in the “Finwise” folder of your Google Drive.`
+      : 'Keep a copy in your own Google Drive and use your budget on any computer. Finwise can see only the files it creates.';
+  return (
+    <>
+      <h3>Where your data is saved</h3>
+      <div className="desc">Every change is saved in this browser first, so Finwise works without internet. The copies below are extra protection.</div>
+      <div className="scard">
+        <Row title="This browser" desc={d.persisted ? 'Always saved here. The browser has agreed not to clear it automatically.' : 'Always saved here. The browser may clear it if the computer runs very low on space, or if you clear browsing data, so keep another copy.'}>
+          <span className="pill pos">On</span>
+        </Row>
+        <Row title="Google Drive" desc={driveDesc}>
+          {d.driveAvailable && (d.account ? <>
+            {(d.status === 'off' || d.status === 'signin') ? <button className="btn primary" disabled={busy} onClick={() => run(data.connectDrive)}>Connect</button>
+              : <button className="btn" disabled={busy || d.status === 'syncing'} onClick={() => run(data.syncNow, 'Synced with Google Drive')}>Sync now</button>}
+            <button className="btn bare" disabled={busy} onClick={() => confirm('Sign out of Google Drive on this computer? Your files stay in Drive and in this browser.') && run(data.disconnectDrive, 'Signed out of Google Drive')}>Sign out</button>
+          </> : <button className="btn primary" disabled={busy} onClick={() => run(data.connectDrive, 'Connected to Google Drive')}>Sign in with Google</button>)}
+        </Row>
+        {d.account && (
+          <Row title="Password-protect the Drive copy" desc={d.encrypted ? 'On. Files in Google Drive can only be read with your password. If you forget it, the Drive copy cannot be recovered.' : 'Off. Optional: encrypt the files in Google Drive with a password only you know. If you forget it, the Drive copy cannot be recovered.'}>
+            <Switch checked={d.encrypted} onChange={(v) => { setPw(''); setPw2(''); setErr(''); setPwModal(v ? 'on' : 'off'); }} />
+          </Row>
+        )}
+        <Row title="Local folder" desc={
+          d.folder === 'unsupported' ? 'Not available in this browser (works in Chrome and Edge). Tip: install Google Drive for Desktop and your Drive copy also appears as normal files on this computer.'
+          : d.folder === 'none' ? 'Also save every change to a folder on this computer, e.g. Documents/Finwise.'
+          : d.folder === 'needs-permission' ? `“${d.folderName}” — the browser needs your permission again after a restart.`
+          : d.folder === 'error' ? `“${d.folderName}” — could not write to it. Choose it again.`
+          : `Saving to “${d.folderName}”.`}>
+          {d.folder === 'none' && <button className="btn" disabled={busy} onClick={() => run(data.chooseFolder, 'Folder chosen — everything was copied into it')}>Choose folder…</button>}
+          {d.folder === 'needs-permission' && <button className="btn primary" disabled={busy} onClick={() => run(data.reconnectFolder, 'Saving to folder again')}>Allow</button>}
+          {(d.folder === 'active' || d.folder === 'error' || d.folder === 'needs-permission') && <>
+            {d.folder === 'error' && <button className="btn" disabled={busy} onClick={() => run(data.chooseFolder)}>Choose again…</button>}
+            <button className="btn bare" disabled={busy} onClick={() => run(data.forgetFolder)}>Stop</button>
+          </>}
+        </Row>
+        <Row title="Download backup now" desc={`A single file with your whole budget. Works in every browser. Last downloaded: ${when(last)}.`}>
+          <button className="btn" disabled={busy} onClick={() => run(async () => { await platform.saveFile(`${safeName}-full-${todayISO()}.finwise.zip`, await exportFull(store)); setPrefs({ lastDownload: Date.now() }); }, 'Backup downloaded')}>Download</button>
+        </Row>
+      </div>
+      {pwModal === 'on' && (
+        <Modal title="Password-protect the Google Drive copy" onClose={() => setPwModal(null)} footer={<>
+          <button className="btn" onClick={() => setPwModal(null)}>Cancel</button>
+          <button className="btn primary" disabled={busy || pw.length < 8 || pw !== pw2} onClick={async () => { if (await run(() => data.enableEncryption(pw), 'Google Drive copy is now password-protected')) setPwModal(null); }}>Protect</button>
+        </>}>
+          <p className="note"><b>Write this password down.</b> Nobody, including the Finwise authors, can recover it. If it is lost, the Google Drive copy cannot be opened (the copy in this browser is not affected).</p>
+          <div className="f"><label>Password (at least 8 characters)</label><input type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} /></div>
+          <div className="f"><label>Type it again</label><input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></div>
+          {pw2 && pw !== pw2 && <div className="err">The passwords don't match.</div>}
+          <p className="faint" style={{ fontSize: 12 }}>Other computers will ask for this password once when they connect.</p>
+          {err && <div className="err">{err}</div>}
+        </Modal>
+      )}
+      {pwModal === 'off' && (
+        <Modal title="Remove password protection?" onClose={() => setPwModal(null)} footer={<>
+          <button className="btn" onClick={() => setPwModal(null)}>Cancel</button>
+          <button className="btn primary" disabled={busy} onClick={async () => { if (await run(data.disableEncryption, 'Password protection removed')) setPwModal(null); }}>Remove protection</button>
+        </>}>
+          <p>The files in your Google Drive will be stored without a password again. Anyone with access to your Google account could read them.</p>
+          {err && <div className="err">{err}</div>}
         </Modal>
       )}
     </>
