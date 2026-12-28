@@ -8,7 +8,7 @@ import { readActualExport, importActual, ActualPreview } from '../core/importers
 import { GroupKind, BUCKET_LABEL } from '../core/types';
 import { createSampleBudget } from '../core/sample';
 import { platform, data, useData } from '../platform/platform';
-import { Ctx, Page } from './ctx';
+import { Ctx, Page, useApp, useStore } from './ctx';
 import { Modal } from './components';
 import { Sidebar } from './Sidebar';
 import { BudgetPage } from './pages/Budget';
@@ -195,6 +195,14 @@ function DataModals({ store }: { store: BudgetStore | null }) {
   return null;
 }
 
+/** Says that the open budget is made-up data, with a way out to a real one. */
+function SampleBanner() {
+  const store = useStore();
+  const { closeBudget } = useApp();
+  if (!store.settings.sample) return null;
+  return <div className="sample"><span>This is a sample budget with made-up numbers.</span><button className="btn primary" onClick={closeBudget}>Start my own budget</button></div>;
+}
+
 function Shell({ store, onClose }: { store: BudgetStore; onClose(): void }) {
   const [page, setPage] = useState<Page>({ name: 'budget' });
   const [toastMsg, setToast] = useState<{ msg: string; undo?: boolean; error?: boolean } | null>(null);
@@ -248,6 +256,7 @@ function Shell({ store, onClose }: { store: BudgetStore; onClose(): void }) {
       <div className="app">
         <Sidebar />
         <main id="main">
+          <SampleBanner />
           {page.name === 'budget' && <BudgetPage />}
           {page.name === 'reports' && <ReportsPage />}
           {page.name === 'settings' && <SettingsPage section={page.section} />}
@@ -319,20 +328,16 @@ function Welcome({ SQL, onOpen, error }: { SQL: SqlJsStatic; onOpen(s: BudgetSto
       <div className="card">
         <img src={logo} width={52} alt="Finwise logo" />
         <h1>Welcome to Finwise</h1>
-        <p className="muted" style={{ marginTop: 0 }}>Private budgeting built around Needs, Wants and Investment. Your data stays with you: in this browser, and in your own Google Drive if you sign in.</p>
-        {d.driveAvailable && (
-          d.account ? (
-            <div className="note ok">Google Drive: <b>{d.account}</b> {d.status === 'synced' ? '✓ up to date' : d.status === 'syncing' ? '· checking…' : ''}</div>
-          ) : (
-            <div className="gcard">
-              <div><b>Keep your budget safe in your Google Drive</b><span>Use it on any computer. Finwise can see only the files it creates.</span></div>
-              <button className="btn primary" disabled={busy} onClick={() => run(async () => { await data.connectDrive(); })}>Sign in with Google</button>
-            </div>
-          )
-        )}
+        <p className="muted" style={{ marginTop: 0 }}>Budgeting built around Needs, Wants and Investment.</p>
+        <ul className="promise">
+          <li><svg className="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5" /><path d="M2 20h20" /></svg><span><b>Saved in this browser</b>, on this computer. Works offline.</span></li>
+          <li><svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 10.2 4 4 0 0 1 17.5 18Z" /></svg><span><b>In your own Google Drive</b>, only if you sign in.</span></li>
+          <li><svg className="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg><span><b>Never sent to us.</b> There is no Finwise server, and the developer can't see your budget. <a href="./privacy.html" target="_blank" rel="noopener">Privacy policy</a></span></li>
+        </ul>
+        {d.account && <div className="note ok">Google Drive: <b>{d.account}</b> {d.status === 'synced' ? '✓ up to date' : d.status === 'syncing' ? '· checking…' : ''}</div>}
         {list && list.length > 0 && (
           <>
-            <h3 style={{ fontSize: 13, margin: '18px 0 8px' }}>Open a budget</h3>
+            <h3>Open a budget</h3>
             <div className="list">
               {list.map((b) => (
                 <div key={b.id} onClick={() => run(async () => onOpen(await openBudget(SQL, b.id)))}>
@@ -343,20 +348,21 @@ function Welcome({ SQL, onOpen, error }: { SQL: SqlJsStatic; onOpen(s: BudgetSto
             </div>
           </>
         )}
-        <h3 style={{ fontSize: 13, margin: '18px 0 8px' }}>Start a new budget</h3>
+        <h3>Start a new budget</h3>
         <div style={{ display: 'flex', gap: 8 }}>
-          <input className="inp" placeholder="Budget name, e.g. Family Budget" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} />
+          <input className="inp" aria-label="Budget name" placeholder="Budget name, e.g. Family Budget" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} />
           <button className="btn primary" disabled={busy} onClick={create}>Create</button>
         </div>
-        <p className="faint" style={{ fontSize: 12 }}>Starts with a ready-made set of Needs, Wants, Investment and Income categories you can change.</p>
-        <h3 style={{ fontSize: 13, margin: '18px 0 8px' }}>Or import</h3>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button className="btn" disabled={busy} onClick={importFinwise}>Import Finwise export (.zip)</button>
-          <button className="btn" disabled={busy} onClick={importFromActual}>Import from Actual Budget (.zip)</button>
-          <button className="btn bare" disabled={busy} onClick={() => run(async () => { const s = await createSampleBudget(SQL, platform.fs, setupStore); setPrefs({ lastBudget: s.info.id }); onOpen(s); })}>Explore with sample data</button>
+        <p className="faint" style={{ fontSize: 12, margin: '6px 0 0' }}>Starts with ready-made categories you can change.</p>
+        <div className="or">or</div>
+        <div className="ways">
+          <button disabled={busy} onClick={() => run(async () => { const s = await createSampleBudget(SQL, platform.fs, setupStore); setPrefs({ lastBudget: s.info.id }); onOpen(s); })}><b>Explore a sample budget</b><span>Made-up data for last year and this year. Change anything, delete it later.</span></button>
+          {d.driveAvailable && !d.account && <button disabled={busy} onClick={() => run(async () => { await data.connectDrive(); })}><b>Sign in with Google</b><span>Keep your budget in your Google Drive and use it on any computer. Finwise sees only the files it creates.</span></button>}
+          <button disabled={busy} onClick={importFinwise}><b>Import a Finwise export</b><span>A .zip file saved from Finwise.</span></button>
+          <button disabled={busy} onClick={importFromActual}><b>Import from Actual Budget</b><span>The .zip file from Actual's Export data.</span></button>
         </div>
-        {err && <div className="err">{err}</div>}
-        {!d.account && <p className="faint" style={{ fontSize: 12, marginTop: 14 }}>Without Google Drive, your budget is saved in this browser on this computer. Use Settings → Data & backups → Download backup now and then.</p>}
+        {err && <div className="err" role="alert">{err}</div>}
+        {!d.account && <p className="faint" style={{ fontSize: 12, margin: '14px 0 0' }}>Not using Google Drive? Download a backup now and then from Settings → Data & backups.</p>}
       </div>
       {actual && <ActualMapModal SQL={SQL} preview={actual} onClose={() => setActual(null)} onDone={onOpen} />}
     </div>

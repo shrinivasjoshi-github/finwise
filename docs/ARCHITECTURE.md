@@ -15,7 +15,7 @@ Goal: data is **safe, private, fast**, and the app stays light over the years, b
 | **Your data, copy 1 (always)** | the browser's IndexedDB database `finwise` (per browser, per computer) | ❌ never |
 | **Your data, copy 2 (optional)** | **Finwise** folder in the user's own Google Drive | ❌ never |
 | **Your data, copy 3 (optional)** | a local folder the user picks (Chrome/Edge only) | ❌ never |
-| **App preferences** | browser `localStorage` (`finwise.prefs`): theme, font, colours, last budget | ❌ |
+| **App preferences** | browser `localStorage` (`finwise.prefs`): theme, font, row spacing, colours, last budget | ❌ |
 
 Updates replace only the app files; the data copies are never touched by an update.
 

@@ -196,7 +196,7 @@ export function BudgetPage() {
               const isInc = k === 'INCOME';
               return [
                 <tr key={k} className="bk">
-                  <td style={{ color: COLOR_VAR[k] }}>
+                  <td style={{ color: `color-mix(in srgb, ${COLOR_VAR[k]} 62%, var(--text))` }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       {BUCKET_LABEL[k]}
                       <button className="ib" title="Add group" onClick={() => setDialog({ kind: 'addGroup', bucket: k })}>+</button>

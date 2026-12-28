@@ -861,6 +861,7 @@ export class BudgetStore {
       a.openingDate = date;
     }
     this.openings.clear();
+    this.settings = { ...this.settings, sample: undefined }; // from here on the numbers are the user's own
     this.markMain();
     this.recomputeOpeningsFrom(0);
     this.emit();

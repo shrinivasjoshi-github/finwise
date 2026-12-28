@@ -155,7 +155,7 @@ function Categories() {
       <div className="scard ctree">
         {kinds.map((k) => (
           <div key={k}>
-            <div className="b" style={{ color: bucketColor(k) }}>{BUCKET_LABEL[k]}<span className="sp" style={{ flex: 1 }} /><button className="btn" onClick={() => setDlg({ addGroup: k })}>+ Group</button></div>
+            <div className="b" style={{ color: `color-mix(in srgb, ${bucketColor(k)} 62%, var(--text))` }}>{BUCKET_LABEL[k]}<span className="sp" style={{ flex: 1 }} /><button className="btn" onClick={() => setDlg({ addGroup: k })}>+ Group</button></div>
             {store.groups.filter((g) => g.kind === k).map((g) => (
               <div key={g.id}>
                 <div className="g">
@@ -206,6 +206,9 @@ function Display() {
         </Row>
         <Row title="Font" desc="Inter is the same font Actual uses. Calibri falls back to Carlito where Calibri isn't installed.">
           <select value={p.font} onChange={(e) => setPrefs({ font: e.target.value as typeof p.font })}><option value="inter">Inter (default)</option><option value="calibri">Calibri</option><option value="system">System font</option></select>
+        </Row>
+        <Row title="Row spacing" desc="Compact fits more categories and transactions on the screen.">
+          <select aria-label="Row spacing" value={p.density} onChange={(e) => setPrefs({ density: e.target.value as typeof p.density })}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>
         </Row>
         <Row title="Months shown on the Budget page"><select value={p.monthsShown} onChange={(e) => setPrefs({ monthsShown: +e.target.value as 1 | 2 | 3 })}><option value={1}>1</option><option value={2}>2</option><option value={3}>3</option></select></Row>
         <Row title="Bucket colours" desc="Used in bars, charts and the Budget page.">

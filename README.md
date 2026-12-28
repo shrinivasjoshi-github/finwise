@@ -15,7 +15,7 @@ Plan your month top-down (*"₹1,00,000: 50% Needs, 20% Wants, 30% Investment"*)
 
 Your data stays in your browser, and in **your own Google Drive** if you choose. There is no Finwise server, account, bank login, telemetry or ads.
 
-> **v0.3: expect rough edges, and use at your own risk.** Please read the [Disclaimer](#%EF%B8%8F-disclaimer) before relying on Finwise.
+> **v0.4: expect rough edges, and use at your own risk.** Please read the [Disclaimer](#%EF%B8%8F-disclaimer) before relying on Finwise.
 
 ## ✨ Features
 
@@ -46,7 +46,7 @@ Your data stays in your browser, and in **your own Google Drive** if you choose.
 - **Export and import** a whole budget or a single year; lock a year against accidental changes
 - **Danger zone** (Settings): delete backups, a month or year of entries, all categories or the whole budget, or **start from scratch**. You see what will go and type a word to confirm. Locked years are protected, and deleted Drive files go to Drive's trash
 
-**Make it yours**: currency, number and date formats, hidden decimals, Light / Soft light / Dark / System theme, fonts and bucket colours.
+**Make it yours**: currency, number and date formats, hidden decimals, Light / Soft light / Dark / System theme, fonts, row spacing and bucket colours.
 
 ## 🚀 Getting started
 

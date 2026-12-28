@@ -6,6 +6,8 @@ export interface Prefs {
   font: 'inter' | 'calibri' | 'system';
   colors: { NEEDS: string; WANTS: string; INVESTMENT: string; INCOME: string };
   monthsShown: 1 | 2 | 3;
+  /** Row spacing in the budget and transaction tables. */
+  density: 'comfortable' | 'compact';
   lastBudget: string | null;
   nwWithOff: boolean;
   /** When a backup file was last downloaded (ms). Used for the reminder when Drive is not used. */
@@ -14,8 +16,8 @@ export interface Prefs {
   v: number;
 }
 
-export const DEFAULT_COLORS = { NEEDS: '#2b8fed', WANTS: '#5f91b8', INVESTMENT: '#45b29d', INCOME: '#27ab83' };
-const DEFAULTS: Prefs = { theme: 'light', font: 'inter', colors: DEFAULT_COLORS, monthsShown: 3, lastBudget: null, nwWithOff: false, lastDownload: null, v: 2 };
+export const DEFAULT_COLORS = { NEEDS: '#2b8fed', WANTS: '#5f91b8', INVESTMENT: '#45b29d', INCOME: '#b7861f' };
+const DEFAULTS: Prefs = { theme: 'light', font: 'inter', colors: DEFAULT_COLORS, monthsShown: 3, density: 'comfortable', lastBudget: null, nwWithOff: false, lastDownload: null, v: 3 };
 const KEY = 'finwise.prefs';
 
 let prefs: Prefs = load();
@@ -26,6 +28,11 @@ function load(): Prefs {
     const v = JSON.parse(localStorage.getItem(KEY) || '{}');
     // v2 (Finwise 0.2.2): net worth now shows "Without off-budget" by default.
     if ((v.v ?? 1) < 2) Object.assign(v, { nwWithOff: false, v: 2 });
+    // v3 (Finwise 0.4.0): the old default income green looked the same as Investment in charts.
+    if (v.v < 3) {
+      if (v.colors?.INCOME === '#27ab83') v.colors.INCOME = DEFAULT_COLORS.INCOME;
+      v.v = 3;
+    }
     return { ...DEFAULTS, ...v, colors: { ...DEFAULT_COLORS, ...(v.colors || {}) } };
   } catch {
     return { ...DEFAULTS };
@@ -55,6 +62,8 @@ export function applyPrefs() {
   else r.setAttribute('data-theme', theme);
   if (prefs.font === 'inter') r.removeAttribute('data-font');
   else r.setAttribute('data-font', prefs.font);
+  if (prefs.density === 'compact') r.setAttribute('data-density', 'compact');
+  else r.removeAttribute('data-density');
   r.style.setProperty('--needs', prefs.colors.NEEDS);
   r.style.setProperty('--wants', prefs.colors.WANTS);
   r.style.setProperty('--invest', prefs.colors.INVESTMENT);

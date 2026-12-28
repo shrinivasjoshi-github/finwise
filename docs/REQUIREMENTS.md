@@ -1,4 +1,4 @@
-# Requirements (v0.12)
+# Requirements (v0.13)
 
 > This is Finwise's planning document. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](CHANGELOG.md).
 > App name: **Finwise** (financial + wisdom). The display name can change later, see REPO-6.
@@ -7,6 +7,8 @@
 It combines:
 - **Actual Budget's** capabilities (envelope budgeting, accounts, rules, schedules, reports, imports), and
 - the core logic of the author's earlier personal finance spreadsheet tool: a monthly budget split into **Needs / Wants / Investment** percentages, with category-level planned vs. actual, recurring tracking and analysis tabs.
+
+**What changed in v0.13**: new look with a soft blue-grey dark theme (UX-3 to UX-5); welcome page that explains where data is kept (UX-12); sample budget banner (UX-13); row spacing choice (UX-14).
 
 **What changed in v0.12**: Settings → Danger zone (DAT-8 to DAT-8f); files deleted from Google Drive go to its trash (DAT-7e).
 
@@ -257,17 +259,20 @@ Values taken from Actual's public source (`palette.ts`, `colors.ts`, `styles.ts`
 | UX-1a | Text size: Small / Normal / Large (scales the sizes in UX-2). | P1 |
 | UX-2a | **Report figures**: big numbers on widgets 34 px (24 px in narrow widgets) and 40 px for single-figure widgets. Income green, expenses red (as in Actual). Widget titles 14 px. | P0 |
 | UX-2 | **Sizes like Actual**: body/table 13 px · small 12 px · tiny 10 px · section titles 15 px medium · page titles 20 px bold · big numbers 30 px semibold. | P0 |
-| UX-3a | **Soft light** theme option: same as Light but cards `#f7fafc` and page `#d9e2ec`, for less glare (old tool §5). | P0 |
-| UX-3 | **Light theme (Actual)**: page `#e8ecf0` · cards/tables `#ffffff` · text `#272630` · secondary text `#627d98` · faint text `#9fb3c8` · borders `#e8ecf0` · row hover `#f7fafc` · sidebar navy `#102a43` with text `#d9e2ec` · accent purple `#8719e0` (buttons, links, selection). | P0 |
-| UX-4 | **Dark theme (Actual)**: page `#080811` · cards `#243b53` · hover `#334e68` · borders `#486581` · text `#d9e2ec` · secondary `#9fb3c8` · sidebar `#102a43` · accent `#9446ed`. | P0 |
-| UX-5 | **Numbers**: positive / To Budget OK `#147d64` (green) · negative / overspent `#e12d39` (red) · warning amber `#b88115`. Dark theme: `#65d6ad` / `#ff9b9b`. | P0 |
-| UX-6 | **Bucket colours** (from Actual's chart palette, chosen not to clash with green/red/purple meanings): **Needs** blue `#2b8fed` · **Wants** slate blue `#5f91b8` · **Investment** teal `#45b29d` · Income green `#27ab83`. | P0 |
+| UX-3a | **Soft light** theme option: same as Light with page `#eeeff1` and cards `#fafafa`, for less glare. | P0 |
+| UX-3 | **Light theme** (style inspired by shadcn/ui, no code copied): page `#fafafa` · cards `#ffffff` · text `#18181b` · secondary `#5a5a63` · faint `#6c6c75` · borders `#ededf0` · navy sidebar `#102a43` · accent `#7c3aed`. | P0 |
+| UX-4 | **Dark theme**, soft blue-grey, never pure black or white: page `#1b2432` · cards `#232e3f` · hover `#2a3649` · borders `#303d51` · text `#dde4ec` · secondary `#a6b4c5` · sidebar `#141d2a` · accent `#7657cf`. | P0 |
+| UX-5 | **Numbers**: positive `#15803d` · negative / overspent `#dc2626` · warning `#9a6700`. Dark theme: `#7ccfa4` / `#f09a9a` / `#e5c76b`. Text contrast is at least 4.5:1 in every theme. | P0 |
+| UX-6 | **Bucket colours** (from Actual's chart palette, chosen not to clash with green/red/purple meanings): **Needs** blue `#2b8fed` · **Wants** slate blue `#5f91b8` · **Investment** teal `#45b29d` · Income gold `#b7861f`. | P0 |
 | UX-6a | **Bucket colours are changeable** in Settings → Display (colour picker per bucket + "Reset to default"). The app warns if two buckets get the same or a very similar colour. | P1 |
 | UX-7 | Theme choice: Light / Soft light / Dark / System as icon buttons (old tool §9), in Settings → Display and in the sidebar footer. | P0 |
 | UX-8 | Icons for row actions: ✏️ edit, ✕ delete, ★ primary. | P0 |
 | UX-9 | Keyboard shortcuts; command palette (Ctrl/Cmd+K). | P1 |
 | UX-10 | Privacy mode: blur all amounts with one click. | P2 |
 | UX-11 | Usable at 1280 px wide; resizable sidebar. | P0 |
+| UX-12 | **Welcome page** states where data is kept (this browser; the user's own Google Drive only after signing in; never sent to the developer) with a link to the privacy policy. | P0 |
+| UX-13 | **Sample budget** shows a banner saying its numbers are made up, with a button to start a real budget. | P0 |
+| UX-14 | **Row spacing**: Comfortable (default) or Compact, in Settings → Display. | P1 |
 
 ### 3.11 Settings (Actual-style page)
 Opened from **⚙ Settings** at the bottom of the sidebar (and the budget-name menu, as in Actual). Layout copies **Actual's Settings page** (your screenshot): page title "Settings", a **list of sections on the left** (icon + name, the selected one highlighted in the accent colour), and on the right the section's title followed by **cards**. Each card is a group of rows: label, one line of explanation, control on the right (dropdown, checkbox, button).
@@ -403,5 +408,6 @@ This section was intentionally removed.
 | **v0.1** ✅ shipped | Budget files · all accounts with on/off-budget · transactions, transfers, splits, undo · Needs/Wants/Investment plan + 3-month envelope budget page · Recurring button · Settings (General/currency, Budget plan, Categories, Display, Data, About) · CSV/Excel import with duplicates · report dashboard with widgets W1–W6, W8, W10 · full + year-wise export/import · **import from Actual** · yearly database files with automatic rollover · daily + yearly backups with second location · Mac + Windows installers (since replaced by the web app) |
 | **v0.2** ✅ shipped | Web app (PWA) on GitHub Pages · offline · automatic updates · Google Drive sync with conflict handling · optional Drive password · local folder copy · backup reminder |
 | **v0.3** ✅ shipped | Danger zone: delete backups, entries, categories or a budget; start from scratch · Drive trash |
+| **v0.4** ✅ shipped | New design and dark theme · welcome page with privacy message · sample banner · row spacing |
 | Next | Rules, schedules, reconcile, widgets W7, W9, W11–W13, full-size widget view, OFX/QIF, Actual CSV import, Lock year, update check, app lock (if Q10 = yes) |
 | v0.3 | Widgets W14–W16, multiple dashboards, privacy mode, command palette, bucket colour editing |

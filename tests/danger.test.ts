@@ -4,6 +4,7 @@ import { MemoryFileStore, enc, dec } from '../src/core/files';
 import { BudgetStore } from '../src/core/store';
 import { attachEngine, computeYear, currentBalances } from '../src/core/budget';
 import { newestBackup } from '../src/core/backup';
+import { createSampleBudget } from '../src/core/sample';
 import { GoogleDrive } from '../src/platform/drive';
 import { MemoryKV, MemoryRemote, SyncedFileStore } from '../src/core/sync';
 
@@ -221,5 +222,20 @@ describe('deleting files here, in Drive, or both', () => {
     const b = (kind: 'daily' | 'yearly' | 'manual', name: string) => ({ kind, name, path: name });
     expect(newestBackup([b('yearly', '2025.zip'), b('daily', '2026-12-27.zip'), b('manual', '2026-12-27-10-00-00.zip')])!.kind).toBe('manual');
     expect(newestBackup([b('yearly', '2025.zip'), b('daily', '2025-06-01.zip')])!.kind).toBe('yearly');
+  });
+});
+
+describe('sample budget flag', () => {
+  it('is set on the sample, survives reopening and goes away after starting from scratch', async () => {
+    const fs = new MemoryFileStore();
+    const s = await createSampleBudget(SQL, fs, opts.setup);
+    const r = await BudgetStore.open(SQL, fs, s.info.id, opts);
+    expect(r.settings.sample).toBe(true);
+    await r.loadAllYears();
+    r.act(() => r.startFromScratch('2026-12-01', {}));
+    expect((await reopen(fs, r)).settings.sample).toBeFalsy();
+    r.undo();
+    expect(r.settings.sample).toBe(true);
+    expect((await budget()).s.settings.sample).toBeFalsy();
   });
 });

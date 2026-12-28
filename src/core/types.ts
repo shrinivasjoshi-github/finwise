@@ -96,6 +96,8 @@ export interface Settings {
   budgetType: BudgetType;
   lockedYears: number[];
   dashboard: DashboardWidget[];
+  /** Set on the sample budget, so the app can say that its numbers are made up. */
+  sample?: boolean;
 }
 
 export interface DashboardWidget {

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 — New look
+
+- **New design** on every page: cleaner cards, tables and buttons, with **To Budget** shown first in each month. The navy menu stays
+- **New dark theme**: a soft blue-grey instead of near-black, with gentler text, red and green
+- **New welcome page** that says where your data is kept: in this browser, and in your own Google Drive only if you sign in. It is never sent to the developer
+- **Explore a sample budget** is easier to find, and a banner reminds you its numbers are made up. **Start my own budget** takes you back to the welcome page
+- **Row spacing**: choose Comfortable or Compact in Settings → Display
+- Income has its own colour in charts, so it no longer looks like Investment. A colour you picked yourself is kept
+- **Fixed:** the privacy policy link could open the app instead of the policy
+
 ## 0.3.4 — Neutral examples
 
 - Examples, sample data and account types no longer use the names of real banks, shops or companies. Your own accounts keep their names and types

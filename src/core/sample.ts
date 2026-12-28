@@ -6,6 +6,7 @@ import { monthKey } from './types';
 /** A demo budget with made-up numbers, so new users can explore. Covers this year and last year up to today. */
 export async function createSampleBudget(SQL: SqlJsStatic, fs: FileStore, setup?: (s: BudgetStore) => void, today = new Date()) {
   const s = await BudgetStore.create(SQL, fs, 'Sample budget', { setup });
+  s.updateSettings({ sample: true });
   const R = (n: number) => Math.round(n * 100);
   const cat = (n: string) => s.categories.find((c) => c.name === n)!.id;
   const y0 = today.getFullYear() - 1;

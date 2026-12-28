@@ -25,6 +25,10 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {
+    // Only the app itself is answered from the cache; other pages (the privacy policy) load normally.
+    const path = new URL(req.url).pathname;
+    const app = new URL('./', location.href).pathname;
+    if (path !== app && path !== app + 'index.html') return;
     e.respondWith(caches.match('./index.html', { cacheName: CACHE, ignoreVary: true }).then((r) => r || fetch(req)));
     return;
   }
