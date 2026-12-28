@@ -23,7 +23,7 @@ npm run build && npm run preview   # the built app, with offline mode and update
 | `src/core/sync.ts` | Google Drive sync: local-first, conflicts, optional encryption. Tested with an in-memory Drive. |
 | `src/platform/` | Browser storage (IndexedDB), Google Drive API, local folder, service worker registration. |
 | `src/sw.js` | Service worker template (offline cache + update detection), filled in at build time. |
-| `docs/` | Requirements and architecture. |
+| `docs/` | Requirements, architecture, changelog, privacy and security. |
 
 ## Rules
 - Money is stored as **integer minor units** (paise/cents). Never use floating point for amounts.
@@ -31,4 +31,4 @@ npm run build && npm run preview   # the built app, with offline mode and update
 - The only network calls allowed are Google sign-in and the Google Drive API, and only when the user signs in. No telemetry, no new runtime dependencies without discussing first.
 - Run `npm test` and `npm run typecheck` before opening a pull request.
 
-By contributing you agree that your contribution is licensed under the [MIT licence](LICENSE).
+By contributing you agree that your contribution is licensed under the [MIT licence](../LICENSE).

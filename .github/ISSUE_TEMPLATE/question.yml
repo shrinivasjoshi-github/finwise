@@ -1,0 +1,13 @@
+name: Question
+description: Ask a question or share an idea
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: This page is public. Please don't include real account numbers, amounts or other personal details.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true

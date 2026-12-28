@@ -61,7 +61,7 @@ jobs:
             echo "**Already using Finwise?** It updates itself: click **Reload** when it says *A new version is ready*. Your data is not touched."
             echo
             echo "### What's new"
-            awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## "v" " {on=1; next} on && /^## / {exit} on {print}' CHANGELOG.md
+            awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## "v" " {on=1; next} on && /^## / {exit} on {print}' docs/CHANGELOG.md
           } > notes.md
       - uses: softprops/action-gh-release@v2
         with:

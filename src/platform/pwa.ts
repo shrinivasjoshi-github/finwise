@@ -29,8 +29,15 @@ export async function registerServiceWorker() {
     const check = () => void reg.update().catch(() => {});
     setInterval(check, 60 * 60 * 1000);
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check());
+    // On a first visit the new worker takes control of a page that had none. That is not an update,
+    // and reloading then would throw away whatever the user just clicked or typed.
+    let controlled = !!navigator.serviceWorker.controller;
     let reloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!controlled) {
+        controlled = true;
+        return;
+      }
       if (reloading) return;
       reloading = true;
       location.reload();

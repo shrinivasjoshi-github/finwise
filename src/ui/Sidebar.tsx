@@ -99,6 +99,7 @@ export function Sidebar() {
           { label: 'Keyboard shortcuts', onClick: () => alert('⌘/Ctrl + Z  Undo\n⌘/Ctrl + Shift + Z  Redo\nEnter  Save a row\nEsc  Cancel editing') },
           { label: 'Report a bug', onClick: () => platform.openExternal(REPO_URL + '/issues/new?template=bug_report.yml') },
           { label: 'Request a feature', onClick: () => platform.openExternal(REPO_URL + '/issues/new?template=feature_request.yml') },
+          { label: 'Ask a question', onClick: () => platform.openExternal(REPO_URL + '/issues/new?template=question.yml') },
           { label: 'About Finwise', divider: true, onClick: () => go({ name: 'settings', section: 'about' }) },
         ]} />
       )}

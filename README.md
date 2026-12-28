@@ -86,7 +86,7 @@ Each budget is a small set of SQLite files, one per year. Please don't edit or m
 - **Next**: app lock (PIN), phone-friendly screens, rules, schedules, reconcile, Excel and OFX/QIF import, more widgets
 - **Later**: tags, goals, custom reports, phone companion (to be decided)
 
-Shipped so far: [CHANGELOG.md](CHANGELOG.md). Full plan: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+Shipped so far: [docs/CHANGELOG.md](docs/CHANGELOG.md). Full plan: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ## 🛠️ Build from source
 
@@ -104,13 +104,13 @@ npm run preview    # try the built app (offline mode and updates work here)
 
 Google Drive sign-in needs a Google OAuth client ID in `VITE_GOOGLE_CLIENT_ID` (e.g. in `.env.local`). Everything else works without it.
 
-**Publish a version:** add its section to `CHANGELOG.md`, then run `npm version patch` (or `minor` for new features) and `git push --follow-tags`. The `v*` tag makes GitHub Actions test, build, deploy to GitHub Pages and create a Release. Pushing `main` without a tag only runs the tests.
+**Publish a version:** add its section to `docs/CHANGELOG.md`, then run `npm version patch` (or `minor` for new features) and `git push --follow-tags`. The `v*` tag makes GitHub Actions test, build, deploy to GitHub Pages and create a Release. Pushing `main` without a tag only runs the tests.
 
 ## 🐞 Feedback and contributing
 
-- [Report a bug](https://github.com/shrinivasjoshi-github/finwise/issues/new?template=bug_report.yml), [request a feature](https://github.com/shrinivasjoshi-github/finwise/issues/new?template=feature_request.yml) or [ask a question](https://github.com/shrinivasjoshi-github/finwise/discussions), here or from **Help** in the app. **Nothing from your budget is ever sent.** Please don't post real account numbers or amounts.
-- **Security problems**: report them privately, as described in [SECURITY.md](SECURITY.md).
-- **Pull requests** are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md), and open an issue first for bigger changes.
+- [Report a bug](https://github.com/shrinivasjoshi-github/finwise/issues/new?template=bug_report.yml), [request a feature](https://github.com/shrinivasjoshi-github/finwise/issues/new?template=feature_request.yml) or [ask a question](https://github.com/shrinivasjoshi-github/finwise/issues/new?template=question.yml), here or from **Help** in the app. **Nothing from your budget is ever sent.** Please don't post real account numbers or amounts.
+- **Security problems**: report them privately, as described in [docs/SECURITY.md](docs/SECURITY.md).
+- **Pull requests** are welcome: read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md), and open an issue first for bigger changes.
 
 ## ♥ Support the project
 

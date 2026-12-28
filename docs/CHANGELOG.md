@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 — Ask a question, first-visit fix
+
+- **Fixed:** the first time you opened Finwise in a browser, the page could reload by itself after a moment and undo your first click
+- **Help → Ask a question** opens a short form on GitHub. Nothing from your budget is sent
+- Shorter README, and the project documents now live in `docs/`
+
 ## 0.3.2 — Readable update message
 
 - The **A new version is ready** message in the sidebar now has clear, readable colours in every theme and fits on one line

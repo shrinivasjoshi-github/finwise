@@ -1,6 +1,6 @@
 # Requirements (v0.12)
 
-> This is Finwise's planning document. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](../CHANGELOG.md).
+> This is Finwise's planning document. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](CHANGELOG.md).
 > App name: **Finwise** (financial + wisdom). The display name can change later, see REPO-6.
 
 **What it is:** a free budgeting **web app** for Mac and Windows (any modern browser), built from scratch. Nothing to install; it can be installed from the browser as an app, works offline, and can keep its data in the user's own Google Drive.
@@ -58,7 +58,7 @@ It combines:
 6. Budget page shows **3 months side by side** (2 months back + current), like Actual (§4.3).
 7. **Year-wise export / import** between installations (§3.7), and a **yearly backup** for safety (§3.9).
 
-References: [Actual Budget](https://actualbudget.org/) (feature reference only, no code reused) · old tool spec in [`../REQUIREMENTS.md`](../REQUIREMENTS.md) (called "old tool §x" below).
+References: [Actual Budget](https://actualbudget.org/) (feature reference only, no code reused) · old tool spec in the author's earlier spreadsheet project (not in this repo; called "old tool §x" below).
 
 Priority key: **P0** = first release (v0.1) · **P1** = next · **P2** = later · **✗** = not doing · **?** = see open questions
 
@@ -286,7 +286,7 @@ Opened from **⚙ Settings** at the bottom of the sidebar (and the budget-name m
 | SET-8 | **Security** | App lock Enable/Disable · Set / Change / Reset app PIN (4 digits) · Set / Change master PIN (6 digits) · Auto-lock after (1–60 min / Never) (DAT-5) | P1 |
 | SET-2a | **Budget type** | **Envelope** (default) or **Tracking**, as in Actual's Settings → Budget type (NWI-12) | P0 |
 | SET-10 | **Tags** | Manage tags (as in Actual) | P1 |
-| SET-9 | **About** | Version · update check (only contacts GitHub) · **Source code** link (GitHub) · **Licence** (MIT, free to use) · open-source credits · **Feedback**: Report a bug / Request a feature / Ask a question (GitHub Issues & Discussions, pre-filled with app version + OS, **never budget data**) · **Support Finwise ♥** donate button + ⭐ Star on GitHub | P0 |
+| SET-9 | **About** | Version · update check (only contacts GitHub) · **Source code** link (GitHub) · **Licence** (MIT, free to use) · open-source credits · **Feedback**: Report a bug / Request a feature / Ask a question (GitHub Issues, pre-filled with app version + OS, **never budget data**) · **Support Finwise ♥** donate button + ⭐ Star on GitHub | P0 |
 | SET-11 | **Help menu** (sidebar footer) | User guide · Keyboard shortcuts · Report a bug · Request a feature · Ask a question · Support Finwise · About | P0 |
 | SET-12 | **Danger zone** | Delete backups, entries, all categories or the budget; start from scratch (DAT-8) | P0 |
 
@@ -363,13 +363,13 @@ This section was intentionally removed.
 
 | ID | Requirement | P |
 |----|-------------|---|
-| REPO-7 | **Feedback channels**: GitHub Issues with two forms (Bug report, Feature request; `.github/ISSUE_TEMPLATE/*.yml`), GitHub **Discussions** for questions, `SECURITY.md` for private security reports. README has a "Bugs, ideas and questions" section. | P0 |
+| REPO-7 | **Feedback channels**: GitHub Issues with three forms (Bug report, Feature request, Question; `.github/ISSUE_TEMPLATE/*.yml`), `docs/SECURITY.md` for private security reports. README has a "Feedback and contributing" section. | P0 |
 | REPO-8 | **Donations**: README "Support the project" section + About button + `.github/FUNDING.yml` (shows GitHub's ♥ Sponsor button on the repo). Optional; never unlocks anything; no in-app nagging. Platform: see Q27. | P0 |
 | REPO-9 | README **Terms of use** in plain words: free for personal and commercial use, MIT licence, your data stays local, no warranty, not financial advice. | P0 |
 | REPO-10 | **Branding**: Finwise logo in `assets/` (`logo.svg` icon; `logo-wordmark-light.svg` / `-dark.svg`). The app icons for the web app (`public/icons/`, 192 and 512 px plus an Apple touch icon) are made from `logo.svg`. Shown in the sidebar, lock screen, About and the README. | P0 |
 | REPO-11 | README: **How Finwise was made** (idea from general practice + the author's experience; inspired by Actual; design and code co-developed with Claude) and a **Disclaimer**: as-is, no warranty, no liability for data loss, wrong numbers or decisions, not financial advice, the user is responsible for checking and backups, PIN security limits, AI-assisted code. The About page links to it. | P0 |
 | REPO-6 | **Renaming the app later is safe**: browser storage and the Drive files are identified by fixed internal keys (`finwise` storage, `fw*` file properties), not by the display name, so the name can change without moving data. A repo rename changes the web address, so it needs a redirect page. | P0 |
-| REPO-1 | Public GitHub repo: `README.md`, `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, issue templates. | P0 |
+| REPO-1 | Public GitHub repo: `README.md` and `LICENSE` in the root; `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md` and `CHANGELOG.md` in `docs/`; issue templates. | P0 |
 | REPO-2 | **Personal data is never committed.** The repo lives in its own folder, separate from your data files (see Q3). `.gitignore` blocks `*.json` data, `*.xlsx` and backups. | P0 |
 | REPO-3 | CI on every push: lint, type-check, tests, build. | P0 |
 | REPO-4 | Sample/demo budget with **fake** data for screenshots and testing. | P0 |
