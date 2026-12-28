@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — Housekeeping
+
+- Tidied the project's commit history. The app works exactly as in 0.3.0, and your data is not touched
+
 ## 0.3.0 — Danger zone
 
 - **Settings → Danger zone**, with five actions. Each shows exactly what will go and asks you to type a word to confirm:
