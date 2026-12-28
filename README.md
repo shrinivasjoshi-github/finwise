@@ -83,7 +83,7 @@ Nothing to download and no security warnings. It works in **Chrome, Edge, Brave,
 | Safari on Mac | **File → Add to Dock** |
 | Firefox | Bookmark it; Firefox has no install option on desktop |
 
-**Updates are automatic.** When a new version is released, Finwise shows **"A new version of Finwise is ready → Reload"**. Your data is not touched by updates. Every version is listed on the [Releases page](https://github.com/shrinivasjoshi-github/finwise/releases).
+**Updates are automatic.** When a new version is released, Finwise shows **"A new version is ready → Reload"**. Your data is not touched by updates. Every version is listed on the [Releases page](https://github.com/shrinivasjoshi-github/finwise/releases).
 
 > Phones: Finwise opens on phones too, but the screens are designed for computers for now.
 

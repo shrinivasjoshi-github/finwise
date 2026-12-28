@@ -146,5 +146,5 @@ Code: `src/core/sync.ts` (logic, no browser APIs, fully unit-tested with an in-m
 - **Open budget changed elsewhere** → the app reloads it from the new files. If the budget was deleted there, the app closes it without saving it back.
 - **Encryption (optional).** PBKDF2-SHA256 (310,000 rounds) → AES-GCM-256 via Web Crypto. A check file `.finwise-key.json` (salt + encrypted known text) lets other devices verify the password. The password and key never leave the browser; the key is kept only in memory.
 - **Sign-in** is a Google token in memory (about 1 hour). When it expires, changes keep saving locally and the sidebar offers *Connect to Google Drive*.
-- **Offline app.** `src/sw.js` (filled in at build time with the version and file list) caches the app. A new version installs in the background and waits; the app shows *A new version of Finwise is ready → Reload*.
+- **Offline app.** `src/sw.js` (filled in at build time with the version and file list) caches the app. A new version installs in the background and waits; the app shows *A new version is ready → Reload*.
 - **Security.** The published page has a Content Security Policy that allows scripts only from Finwise itself and Google sign-in, and network connections only to Google's APIs.

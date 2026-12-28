@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 — Readable update message
+
+- The **A new version is ready** message in the sidebar now has clear, readable colours in every theme and fits on one line
+
 ## 0.3.1 — Housekeeping
 
 - Tidied the project's commit history. The app works exactly as in 0.3.0, and your data is not touched

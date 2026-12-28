@@ -1,6 +1,6 @@
 # Push a version tag (e.g. `npm version patch && git push --follow-tags`) to publish Finwise:
 # tests run, the web app is built and deployed to GitHub Pages, and a GitHub Release with the link is created.
-# Open copies of Finwise then show "A new version of Finwise is ready → Reload".
+# Open copies of Finwise then show "A new version is ready → Reload".
 name: Release
 on:
   push:
@@ -58,7 +58,7 @@ jobs:
             echo
             echo "**Install as an app (optional):** Chrome / Edge / Brave: click the *Install* icon in the address bar. Safari on Mac: *File → Add to Dock*."
             echo
-            echo "**Already using Finwise?** It updates itself: click **Reload** when it says *A new version of Finwise is ready*. Your data is not touched."
+            echo "**Already using Finwise?** It updates itself: click **Reload** when it says *A new version is ready*. Your data is not touched."
             echo
             echo "### What's new"
             awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## "v" " {on=1; next} on && /^## / {exit} on {print}' CHANGELOG.md

@@ -238,7 +238,7 @@ function DataStatus() {
   return (
     <>
       {d.updateReady && (
-        <div className="upd"><span>A new version of Finwise is ready</span><button onClick={() => void store.flush().then(() => data.flush()).finally(data.applyUpdate)}>Reload</button></div>
+        <div className="upd"><span>A new version is ready</span><button onClick={() => void store.flush().then(() => data.flush()).finally(data.applyUpdate)}>Reload</button></div>
       )}
       <div className="dstat">
         {drive}

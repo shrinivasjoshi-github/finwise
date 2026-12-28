@@ -355,7 +355,7 @@ This section was intentionally removed.
 | PLT-2 | **Works offline**: a service worker caches the app; the data is local (DAT-1). | P0 |
 | PLT-3 | **Publishing is version-based**: pushing a `v*` tag (e.g. `v0.2.1`) runs tests, deploys to GitHub Pages and creates a **GitHub Release** whose notes start with the app link. Pushing to `main` alone only runs the tests. | P0 |
 | PLT-4 | **No code signing and no security warnings**: nothing is downloaded or installed, so macOS Gatekeeper and Windows Smart App Control are not involved. | P0 |
-| PLT-5 | **Updates**: open copies detect a newly published version and show "A new version of Finwise is ready → Reload". | P0 |
+| PLT-5 | **Updates**: open copies detect a newly published version and show "A new version is ready → Reload". | P0 |
 | PLT-6 | **Phones**: the app opens on phones, but phone-friendly screens are a later step. | P2 |
 | PLT-7 | **Optional later:** a free Microsoft Store listing for Windows users who want a full app (Microsoft signs Store apps). | ? |
 
