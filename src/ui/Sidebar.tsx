@@ -158,6 +158,7 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
         <div className="f"><label>Name</label><input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Salary account" /></div>
         <div className="f"><label>Type</label>
           <select value={type} onChange={(e) => { setType(e.target.value); if (!touchedOff) setOff(OFF_BUDGET_TYPES.includes(e.target.value)); }}>
+            {!(ACCOUNT_TYPES as readonly string[]).includes(type) && <option>{type}</option>}
             {ACCOUNT_TYPES.map((t) => <option key={t}>{t}</option>)}
           </select>
         </div>

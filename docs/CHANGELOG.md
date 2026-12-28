@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4 — Neutral examples
+
+- Examples, sample data and account types no longer use the names of real banks, shops or companies. Your own accounts keep their names and types
+
 ## 0.3.3 — Ask a question, first-visit fix
 
 - **Fixed:** the first time you opened Finwise in a browser, the page could reload by itself after a moment and undo your first click
