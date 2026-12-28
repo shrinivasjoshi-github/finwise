@@ -140,6 +140,42 @@ export class SyncedFileStore implements FileStore {
     }
   }
 
+  /** Where the copies of some files are: on this computer, in the remote. */
+  async copies(paths: string[]) {
+    const here = new Set(await this.local.keys());
+    const gone = new Set(this.st.deleted);
+    return new Map(paths.map((p) => [p, { local: here.has(p), remote: !gone.has(p) && (this.index.has(p) || !!this.st.base[p]) }]));
+  }
+
+  /** Delete files (or folders) from this computer, the remote, or both, and leave the other copy alone. */
+  async removeFrom(paths: string[], where: 'both' | 'local' | 'remote') {
+    // Queued behind a running sync, so an upload in progress cannot bring a file back.
+    await this.serial(async () => {
+      if (where !== 'local' && this.st.account !== undefined && (!this.remote || !['synced', 'pending', 'syncing', 'conflict'].includes(this.status)))
+        throw new Error('Connect to Google Drive first, so the copy there can be deleted too.');
+      if (where === 'both') {
+        for (const p of paths) await this.remove(p);
+        return;
+      }
+      if (where === 'remote' && !this.remote) throw new Error('Connect to Google Drive first.');
+      for (const p of paths) {
+        if (where === 'remote') {
+          const id = this.index.get(p)?.id ?? this.st.base[p]?.id;
+          if (id) await this.remote!.remove(id);
+          this.index.delete(p);
+          delete this.st.base[p]; // no base and not queued: the local copy stays and is not uploaded again
+        } else {
+          await this.local.remove(p);
+          await this.mirror?.remove(p).catch(() => {});
+        }
+        this.st.dirty = this.st.dirty.filter((x) => x !== p);
+        await this.save();
+      }
+    });
+    this.onChange?.();
+    if (where === 'both') await this.flush();
+  }
+
   async list(dir: string) {
     const out = new Set(await this.local.list(dir));
     const pre = dir.replace(/\/$/, '') + '/';

@@ -1,4 +1,4 @@
-# Requirements (v0.11)
+# Requirements (v0.12)
 
 > This is Finwise's planning document. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](../CHANGELOG.md).
 > App name: **Finwise** (financial + wisdom). The display name can change later, see REPO-6.
@@ -7,6 +7,8 @@
 It combines:
 - **Actual Budget's** capabilities (envelope budgeting, accounts, rules, schedules, reports, imports), and
 - the core logic of the author's earlier personal finance spreadsheet tool: a monthly budget split into **Needs / Wants / Investment** percentages, with category-level planned vs. actual, recurring tracking and analysis tabs.
+
+**What changed in v0.12**: Settings → Danger zone (DAT-8 to DAT-8f); files deleted from Google Drive go to its trash (DAT-7e).
 
 **What changed in v0.11**: click a Spent amount to see and add that category's transactions (NWI-10c); wider category column and fixed month width (NWI-8a); report widgets can be moved (REP-2a).
 
@@ -237,6 +239,14 @@ Default dashboard for a new file: W1, W2, W3, W4, W5, W6, W8, W10.
 | DAT-7b | **New computer:** sign in and the budgets appear. The current and previous year download at once; older years and backups download only when opened. | P0 |
 | DAT-7c | **Optional Drive password:** files are encrypted in the browser (PBKDF2 + AES-GCM-256) before upload; other computers ask for the password once. A forgotten password cannot be recovered. | P1 |
 | DAT-7d | Users without Google simply use the browser copy plus backups (DAT-3b). | P0 |
+| DAT-7e | Files Finwise deletes from Google Drive go to the **Drive trash** (restorable for about 30 days), never straight to permanent deletion. | P0 |
+| DAT-8 | **Settings → Danger zone.** Every action shows what will be deleted and needs a typed word (`DELETE`, `START AGAIN`, or the budget's name). Locked years block entry, category and start-from-scratch actions. If Google Drive was used on this device, it must be connected first (except for deleting backups on this computer only), because older years may be stored only there. | P0 |
+| DAT-8a | **Delete backups** by year made and type, from this computer, Google Drive or both. Keeping the newest one is ticked by default. | P0 |
+| DAT-8b | **Delete entries** of one month or one year, optionally with that period's budgeted amounts. Both sides of a transfer and all split lines go together. | P0 |
+| DAT-8c | **Balances after deleting entries**: *Keep today's balances* (default; opening balances are adjusted), *Let balances change*, or *Start from zero* (year only). A table shows each account today and after. | P0 |
+| DAT-8d | **Delete all categories**: keep the groups, delete them too, or go back to the starter list. Entries become uncategorised; budgeted amounts are removed. | P0 |
+| DAT-8e | **Start from scratch**: removes all entries and budgeted amounts; keeps accounts, categories, plan, settings and backups. Each account starts with today's balance, zero or a typed amount, on a chosen date. A backup is always made first. | P0 |
+| DAT-8f | **Delete this budget** with its backups, here and in Drive. Downloading a copy first is ticked by default. A copy open on another computer closes. Entry, category and start-from-scratch actions can be undone until the app is closed; deleting backups or a budget cannot. | P0 |
 
 ### 3.10 Look and feel: follows Actual's theme
 Values taken from Actual's public source (`palette.ts`, `colors.ts`, `styles.ts`).
@@ -278,6 +288,7 @@ Opened from **⚙ Settings** at the bottom of the sidebar (and the budget-name m
 | SET-10 | **Tags** | Manage tags (as in Actual) | P1 |
 | SET-9 | **About** | Version · update check (only contacts GitHub) · **Source code** link (GitHub) · **Licence** (MIT, free to use) · open-source credits · **Feedback**: Report a bug / Request a feature / Ask a question (GitHub Issues & Discussions, pre-filled with app version + OS, **never budget data**) · **Support Finwise ♥** donate button + ⭐ Star on GitHub | P0 |
 | SET-11 | **Help menu** (sidebar footer) | User guide · Keyboard shortcuts · Report a bug · Request a feature · Ask a question · Support Finwise · About | P0 |
+| SET-12 | **Danger zone** | Delete backups, entries, all categories or the budget; start from scratch (DAT-8) | P0 |
 
 ---
 
@@ -391,5 +402,6 @@ This section was intentionally removed.
 |---------|----------|
 | **v0.1** ✅ shipped | Budget files · all accounts with on/off-budget · transactions, transfers, splits, undo · Needs/Wants/Investment plan + 3-month envelope budget page · Recurring button · Settings (General/currency, Budget plan, Categories, Display, Data, About) · CSV/Excel import with duplicates · report dashboard with widgets W1–W6, W8, W10 · full + year-wise export/import · **import from Actual** · yearly database files with automatic rollover · daily + yearly backups with second location · Mac + Windows installers (since replaced by the web app) |
 | **v0.2** ✅ shipped | Web app (PWA) on GitHub Pages · offline · automatic updates · Google Drive sync with conflict handling · optional Drive password · local folder copy · backup reminder |
+| **v0.3** ✅ shipped | Danger zone: delete backups, entries, categories or a budget; start from scratch · Drive trash |
 | Next | Rules, schedules, reconcile, widgets W7, W9, W11–W13, full-size widget view, OFX/QIF, Actual CSV import, Lock year, update check, app lock (if Q10 = yes) |
 | v0.3 | Widgets W14–W16, multiple dashboards, privacy mode, command palette, bucket colour editing |

@@ -62,6 +62,7 @@ Your data stays with you: in your browser, and in **your own Google Drive** if y
 - Autosave, **daily backups** (last 30 kept), manual backup, restore as a new budget
 - **Export the whole budget or a single year** and import it anywhere
 - Lock a year against accidental changes
+- **Danger zone** (Settings): delete old backups, the entries of a month or year, all categories, or the whole budget, or **start from scratch** with balances you choose. Finwise shows exactly what will go and asks you to type a word to confirm. Locked years are protected, and files deleted from Google Drive go to its trash
 - No telemetry, no ads, no Finwise server
 
 **Make it yours**
@@ -149,7 +150,8 @@ The `v*` tag starts GitHub Actions: it tests, builds and publishes the web app t
 | Version | Planned |
 |---|---|
 | v0.1 | Budgets, on/off-budget accounts, transactions, transfers, splits, undo; N/W/I plan; Envelope + Tracking; 3-month view; Recurring; CSV + Actual import; full and year export/import; yearly files with rollover; backups; reports dashboard |
-| **v0.2** (this) | Web app: no install, works offline, automatic updates; Google Drive sync with conflict handling; optional password-protected Drive copy; local folder copy; backup reminder |
+| v0.2 | Web app: no install, works offline, automatic updates; Google Drive sync with conflict handling; optional password-protected Drive copy; local folder copy; backup reminder |
+| **v0.3** (this) | Danger zone: delete backups, entries, categories or a budget, and start from scratch |
 | Next | App lock (PIN), phone-friendly screens, rules, schedules, reconcile, Excel and OFX/QIF import, more widgets |
 | Later | Tags, goals, custom reports, phone companion (to be decided) |
 

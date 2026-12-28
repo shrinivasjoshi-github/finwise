@@ -51,6 +51,14 @@ export async function listBackups(store: BudgetStore): Promise<BackupEntry[]> {
   return out;
 }
 
+export const backupYear = (b: BackupEntry) => +b.name.slice(0, 4);
+
+/** The most recent backup. A year-end backup counts as 31 December of its year. */
+export function newestBackup(list: BackupEntry[]): BackupEntry | undefined {
+  const when = (b: BackupEntry) => (b.kind === 'yearly' ? `${b.name.slice(0, 4)}-12-31` : b.name.replace('.zip', ''));
+  return [...list].sort((a, b) => when(b).localeCompare(when(a)))[0];
+}
+
 /** Hook the yearly backup into the store's rollover. */
 export function attachBackups(store: BudgetStore) {
   store.beforeRollover = (y) => yearlyBackup(store, y);

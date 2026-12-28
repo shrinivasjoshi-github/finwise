@@ -60,6 +60,14 @@ export function App({ SQL }: { SQL: SqlJsStatic }) {
       const s = storeRef.current;
       if (!s || !paths.some((p) => p.startsWith(`budgets/${s.info.id}/`))) return;
       try {
+        if (!(await platform.fs.read(`budgets/${s.info.id}/budget.json`))) {
+          // Deleted on another computer: close it here without saving it back.
+          await s.discard();
+          setPrefs({ lastBudget: null });
+          setError(`“${s.settings.name}” was deleted on another computer.`);
+          setStore(null);
+          return;
+        }
         setStore(await BudgetStore.open(SQL, platform.fs, s.info.id, { setup: setupStore }));
       } catch (e) {
         setError((e as Error).message);

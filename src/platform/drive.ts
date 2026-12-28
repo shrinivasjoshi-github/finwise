@@ -202,9 +202,10 @@ export class GoogleDrive implements Remote {
     return { id: r.id, path, version: String(r.version), encrypted: opts.encrypted, md5: r.md5Checksum };
   }
 
+  /** Move a file to the Google Drive trash, where it can be restored for about 30 days. */
   async remove(id: string) {
     try {
-      await this.call(`${API}/files/${id}`, { method: 'DELETE' });
+      await this.call(`${API}/files/${id}?fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
     } catch (e) {
       if (!/404|not found/i.test((e as Error).message)) throw e;
     }

@@ -8,6 +8,7 @@ import { listBackups, manualBackup, BackupEntry } from '../../core/backup';
 import { CommitInput, Modal, Switch } from '../components';
 import { DeleteCategoryModal, PromptModal, bucketColor } from './Budget';
 import { CategorySelect } from './Account';
+import { DangerZone } from './DangerZone';
 import { usePrefs, setPrefs, getPrefs, DEFAULT_COLORS } from '../prefs';
 import { platform, data, useData } from '../../platform/platform';
 import { REPO_URL } from '../Sidebar';
@@ -15,7 +16,7 @@ import logo from '../../../assets/logo.svg';
 
 const SECTIONS: [string, string][] = [
   ['general', 'General'], ['budget', 'Budget'], ['categories', 'Categories'], ['display', 'Display'], ['data', 'Data & backups'],
-  ['security', 'Security'], ['payees', 'Payees & rules'], ['tags', 'Tags'], ['about', 'About'],
+  ['security', 'Security'], ['payees', 'Payees & rules'], ['tags', 'Tags'], ['about', 'About'], ['danger', 'Danger zone'],
 ];
 
 export function SettingsPage({ section }: { section?: string }) {
@@ -27,7 +28,7 @@ export function SettingsPage({ section }: { section?: string }) {
     <>
       <div className="ph"><h1>Settings</h1></div>
       <div className="set">
-        <div className="snav">{SECTIONS.map(([k, l]) => <div key={k} className={sec === k ? 'on' : ''} onClick={() => setSec(k)}>{l}</div>)}</div>
+        <div className="snav">{SECTIONS.map(([k, l]) => <div key={k} className={(sec === k ? 'on' : '') + (k === 'danger' ? ' danger' : '')} onClick={() => setSec(k)}>{l}</div>)}</div>
         <div className="sbody">
           {sec === 'general' && <General />}
           {sec === 'budget' && <BudgetSettings />}
@@ -38,6 +39,7 @@ export function SettingsPage({ section }: { section?: string }) {
           {sec === 'payees' && <Payees />}
           {sec === 'tags' && <Tags />}
           {sec === 'about' && <About />}
+          {sec === 'danger' && <DangerZone />}
         </div>
       </div>
     </>

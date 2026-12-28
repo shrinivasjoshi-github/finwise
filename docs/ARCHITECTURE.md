@@ -87,7 +87,9 @@ Nothing is asked. It takes about a second.
 - **Money as integers** (paise), never decimals.
 - Every record has a permanent ID, so renaming an account or category never breaks links.
 - `manifest.json` in every export/backup carries a **format version + checksum**. Newer app versions always read older files. A damaged file is reported, never half-imported.
-- Before any destructive action (replace year, restore backup, delete budget) the app takes an automatic backup first.
+- Replacing a year and starting from scratch always take a backup first. Deleting entries or categories does so unless the user unticks it; deleting a budget offers a download instead, since its backups go too.
+- **Bulk deletes** (`BudgetStore.deleteEntries`, `deleteAllCategories`, `startFromScratch`) load every year first so year openings can be recalculated through to today. They run inside `act()`, so they can be undone.
+- **Undo and lazy years:** a year opened after an edit is added to the existing undo steps, so undoing that edit never empties the year.
 
 ## 8. App lock and encryption (planned)
 
@@ -139,8 +141,9 @@ Code: `src/core/sync.ts` (logic, no browser APIs, fully unit-tested with an in-m
   - only the version number moved but Drive's `md5Checksum` is the one this device last saw → not a change (Drive sometimes bumps versions on its own);
   - remote changed **and** local dirty → **conflict** unless the bytes are identical. Nothing is overwritten until the user picks *Keep the version I'm working on* (default) or *Use the Google Drive version instead* (a backup is made first). The question waits until the user pauses;
   - removed in Drive and not dirty here → removed here.
+- **Deleting.** Drive files are moved to the Drive trash. `removeFrom(paths, 'both' | 'local' | 'remote')` can delete only one copy: a local-only delete keeps the Drive copy listed and fetched on demand; a Drive-only delete leaves the local file without a *base*, so it isn't uploaded again.
 - **First connection** on a device: everything already in the browser is treated as new and uploaded; files only in Drive are downloaded.
-- **Open budget changed elsewhere** → the app reloads it from the new files.
+- **Open budget changed elsewhere** → the app reloads it from the new files. If the budget was deleted there, the app closes it without saving it back.
 - **Encryption (optional).** PBKDF2-SHA256 (310,000 rounds) → AES-GCM-256 via Web Crypto. A check file `.finwise-key.json` (salt + encrypted known text) lets other devices verify the password. The password and key never leave the browser; the key is kept only in memory.
 - **Sign-in** is a Google token in memory (about 1 hour). When it expires, changes keep saving locally and the sidebar offers *Connect to Google Drive*.
 - **Offline app.** `src/sw.js` (filled in at build time with the version and file list) caches the app. A new version installs in the background and waits; the app shows *A new version of Finwise is ready → Reload*.

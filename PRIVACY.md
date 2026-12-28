@@ -22,6 +22,7 @@ If you choose **Sign in with Google**, Finwise asks for one permission: **"See, 
 - The connection goes **directly from your browser to Google**. Your sign-in token is kept in your browser's memory and is never stored by or sent to anyone else.
 - The data is used **only** to save and load your budget. It is not sold, shared, used for advertising, or used to train AI models.
 - You can disconnect at any time in Finwise (**Settings → Data & backups → Sign out**) or in your Google Account under *Security → Third-party apps & services*. Deleting the *Finwise* folder in your Drive removes the Drive copy.
+- When you delete a budget or backups in Finwise, their Drive files are moved to your Google Drive trash, which Google empties after about 30 days.
 
 Finwise's use of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 

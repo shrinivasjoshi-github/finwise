@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 — Danger zone
+
+- **Settings → Danger zone**, with five actions. Each shows exactly what will go and asks you to type a word to confirm:
+  - **Delete backups** by year and type, from this computer, Google Drive or both (keeps the newest one unless you untick it)
+  - **Delete entries** of one month or one year, and choose whether balances stay as they are today, change, or start from zero
+  - **Delete all categories**, keeping the groups, deleting them too, or going back to the starter list
+  - **Start from scratch** with today's balances, zero, or amounts you type; a backup is always made first
+  - **Delete this budget** with its backups, here and in Google Drive
+- Deleting entries or categories and starting from scratch can be undone until you close Finwise
+- Files deleted from Google Drive now go to the **Drive trash** (about 30 days) instead of being deleted for good. This includes old daily backups
+- A budget deleted on one computer now closes on the others instead of being saved back
+- **Fixed:** undoing a change made before you opened an older year could empty that older year
+
 ## 0.2.3 — Add spending straight from the budget
 
 - **Click a Spent amount** on the Budget page: you see that category's transactions for the month, and a new row is ready with the category and month already filled in

@@ -170,6 +170,7 @@ export class BudgetStore {
       clearTimeout(this.timer);
       this.timer = null;
     }
+    if (this.discarded) return this.saving;
     this.saving = this.saving.then(async () => {
       try {
         if (this.dirtyMain) {
@@ -189,8 +190,17 @@ export class BudgetStore {
     return this.saving;
   }
 
+  private discarded = false;
+  /** Stop saving for good, after any save in progress. Used just before the budget's files are deleted. */
+  async discard() {
+    this.discarded = true;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    await this.saving.catch(() => {});
+  }
+
   get hasUnsaved() {
-    return this.dirtyMain || this.dirtyYears.size > 0;
+    return !this.discarded && (this.dirtyMain || this.dirtyYears.size > 0);
   }
 
   serializeMain(): Uint8Array {
@@ -304,6 +314,14 @@ export class BudgetStore {
       this.tx.set(y, []);
       this.budgets.set(y, new Map());
     }
+    // Undo steps taken before this year was opened don't know it. Give them the year as it is on disk,
+    // otherwise undoing one of them would empty the year.
+    const known = { tx: structuredClone(this.tx.get(y)!), budgets: new Map(this.budgets.get(y)!) };
+    for (const s of [...this.undoStack, ...this.redoStack])
+      if (!s.tx.has(y)) {
+        s.tx.set(y, known.tx);
+        s.budgets.set(y, known.budgets);
+      }
     this.emit();
   }
 
@@ -321,6 +339,9 @@ export class BudgetStore {
   seedDefaults() {
     const y = this.currentYear;
     this.plans = [{ year: y, monthly: 0, NEEDS: 50, WANTS: 30, INVESTMENT: 20 }];
+    this.seedCategories();
+  }
+  private seedCategories() {
     const g = (name: string, kind: GroupKind, cats: [string, number?, boolean?][]) => {
       const grp = this.addGroup(name, kind, false);
       for (const [n, p = 0, r = false] of cats) this.addCategory(grp.id, n, { planned: p * 100, recurring: r }, false);
@@ -727,6 +748,121 @@ export class BudgetStore {
     }
     this.markYear(y);
     this.recomputeOpeningsFrom(y);
+    this.emit();
+  }
+
+  // ───────────────────────── bulk deletes (Settings → Danger zone) ─────────────────────────
+  // Call loadAllYears() first, take a backup, and wrap these in act() so they can be undone.
+
+  async loadAllYears() {
+    for (const y of this.yearsOnDisk)
+      if (!this.tx.has(y) && !(await this.fs.read(`${this.dir}/years/${y}.sqlite`))) throw new Error(`${y} could not be opened. Connect to Google Drive and try again.`);
+    await this.ensureChainLoaded(0);
+  }
+
+  /** What deleting a period ("2026" or "2026-03") removes: rows, how many entries the user sees, and money per account. */
+  periodEntries(period: string) {
+    const ids = new Set<string>();
+    for (const t of this.allLoadedTx())
+      if (t.date.startsWith(period + '-')) {
+        ids.add(t.id);
+        if (t.transferId) ids.add(t.transferId);
+      }
+    // Split lines go with their parent.
+    const list = this.allLoadedTx().filter((t) => ids.has(t.id) || (t.parentId && ids.has(t.parentId)));
+    const removed: Record<string, number> = {};
+    let count = 0;
+    for (const t of list) {
+      if (t.parentId) continue;
+      count++;
+      removed[t.accountId] = (removed[t.accountId] ?? 0) + t.amount;
+    }
+    return { list, count, removed };
+  }
+
+  /**
+   * Delete one month or one year of transactions.
+   * balances: 'keep' moves the opening balances so today's figures stay the same, 'change' leaves the openings alone,
+   * 'zero' sets every opening balance to 0.
+   */
+  deleteEntries(period: string, opts: { balances: 'keep' | 'change' | 'zero'; clearBudgets?: boolean }) {
+    const { list, count, removed } = this.periodEntries(period);
+    const years = new Set([+period.slice(0, 4), ...list.map((t) => yearOf(t.date))]);
+    years.forEach((y) => this.assertUnlocked(y));
+    const gone = new Set(list.map((t) => t.id));
+    for (const y of years) {
+      this.ensureYear(y);
+      this.tx.set(y, this.tx.get(y)!.filter((t) => !gone.has(t.id)));
+      this.markYear(y);
+    }
+    if (opts.clearBudgets)
+      for (const y of years) {
+        const b = this.budgets.get(y)!;
+        for (const k of [...b.keys()]) if (k.startsWith(period)) b.delete(k); // keys are `YYYY-MM|category`
+      }
+    if (opts.balances !== 'change') {
+      // A first year brought in by a year import has its own stored opening, which holds older accounts' balances.
+      const first = Math.min(...this.yearsOnDisk, ...this.tx.keys());
+      const stored = this.openings.get(first);
+      for (const a of this.accounts) {
+        const inStored = !!stored && a.openingDate < `${first}-01-01`;
+        if (opts.balances === 'zero') {
+          a.opening = 0;
+          if (inStored) stored.accounts[a.id] = 0;
+        } else {
+          const d = removed[a.id] ?? 0;
+          a.opening += d;
+          if (inStored) stored.accounts[a.id] = (stored.accounts[a.id] ?? 0) + d;
+        }
+      }
+    }
+    this.markMain();
+    this.recomputeOpeningsFrom(0);
+    this.emit();
+    return count;
+  }
+
+  private assertNothingLocked() {
+    const y = [...this.settings.lockedYears].sort()[0];
+    if (y !== undefined) this.assertUnlocked(y);
+  }
+
+  /** Delete every category. Entries become uncategorised and budgeted amounts go. */
+  deleteAllCategories(groups: 'keep' | 'delete' | 'starter') {
+    this.assertNothingLocked();
+    const n = this.categories.length;
+    for (const [y, list] of this.tx) {
+      for (const t of list) t.categoryId = null;
+      this.budgets.set(y, new Map());
+      this.markYear(y);
+    }
+    for (const p of this.payees.keys()) this.payees.set(p, null);
+    this.categories = [];
+    if (groups !== 'keep') this.groups = [];
+    if (groups === 'starter') this.seedCategories();
+    this.markMain();
+    this.recomputeOpeningsFrom(0);
+    this.emit();
+    return n;
+  }
+
+  /** Remove all entries and budgeted amounts, and start every account again from a balance on a date. */
+  startFromScratch(date: string, openings: Record<string, number>) {
+    this.assertNothingLocked();
+    const y0 = yearOf(date);
+    this.ensureYear(y0);
+    for (const y of this.tx.keys()) {
+      this.tx.set(y, []);
+      this.budgets.set(y, new Map());
+      this.markYear(y);
+    }
+    for (const a of this.accounts) {
+      a.opening = openings[a.id] ?? 0;
+      a.openingDate = date;
+    }
+    this.openings.clear();
+    this.markMain();
+    this.recomputeOpeningsFrom(0);
     this.emit();
   }
 
