@@ -89,6 +89,7 @@ Nothing is asked. It takes about a second.
 - `manifest.json` in every export/backup carries a **format version + checksum**. Newer app versions always read older files. A damaged file is reported, never half-imported.
 - Replacing a year and starting from scratch always take a backup first. Deleting entries or categories does so unless the user unticks it; deleting a budget offers a download instead, since its backups go too.
 - **Bulk deletes** (`BudgetStore.deleteEntries`, `deleteAllCategories`, `startFromScratch`) load every year first so year openings can be recalculated through to today. They run inside `act()`, so they can be undone.
+- **Setting an account to zero** (`clearBalance` in `src/core/budget.ts`) works the same way. An adjustment is a normal entry with the fixed category id `adjustment`: it changes the account and To Budget, but not income or spending.
 - **Undo and lazy years:** a year opened after an edit is added to the existing undo steps, so undoing that edit never empties the year.
 
 ## 8. App lock and encryption (planned)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 — Balances that agree, and report views
+
+- **Fixed:** an account closed with money still in it was left out of the side menu but still counted in Reports. They now show the same net worth
+- **Closing an account that has money** now asks what to do with it: **adjust** it to zero with one entry, **move** it to another account, or **ignore it and force zero** without an entry
+- **Set balance to zero** is in every account's Edit window, with the same three choices. All of them can be undone
+- If you closed an account with money before this version, the side menu shows it with a **Fix this** link, because the money is still counted in To Budget. Nothing is changed until you choose
+- The side menu says when an account is **not counted** in Current balance
+- **Reports** has three views: **All** (every report on one screen), **Standard** (the main five) and **Custom** (your own layout, where you add, move and resize). Finwise remembers your choice, and a layout you already changed opens in Custom
+- **Fixed:** money in an account dated before the budget's first year was missing from To Budget
+- **Fixed:** adding an account dated in an earlier year, or changing an old opening balance, could leave this year's balance wrong. Existing budgets are corrected once when opened, so To Budget may change if yours was affected
+- **Fixed:** a new account now becomes the primary one if the old primary account is closed
+
 ## 0.4.0 — New look
 
 - **New design** on every page: cleaner cards, tables and buttons, with **To Budget** shown first in each month. The navy menu stays

@@ -15,7 +15,7 @@ Plan your month top-down (*"₹1,00,000: 50% Needs, 20% Wants, 30% Investment"*)
 
 Your data stays in your browser, and in **your own Google Drive** if you choose. There is no Finwise server, account, bank login, telemetry or ads.
 
-> **v0.4: expect rough edges, and use at your own risk.** Please read the [Disclaimer](#%EF%B8%8F-disclaimer) before relying on Finwise.
+> **v0.5: expect rough edges, and use at your own risk.** Please read the [Disclaimer](#%EF%B8%8F-disclaimer) before relying on Finwise.
 
 ## ✨ Features
 
@@ -36,7 +36,7 @@ Your data stays in your browser, and in **your own Google Drive** if you choose.
 **Import and reports**
 - Bank statement **CSV** with column matching and duplicate detection
 - **Import from Actual Budget**: accounts, categories, transactions, splits, transfers and budget amounts
-- **Reports dashboard** by month, quarter or year: 12 widgets to add, remove, move and resize, including spending trends, cash flow, net worth, savings rate and alerts
+- **Reports dashboard** by month, quarter or year: see all 12 on one screen, the main five, or your own layout, including spending trends, cash flow, net worth, savings rate and alerts
 
 **Private and safe**
 - **Works offline**, with every change saved at once

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp, useAct, useFmt, useStore } from '../ctx';
 import { clearedBalance, currentBalances } from '../../core/budget';
-import { Transaction, todayISO, BUCKET_LABEL, GroupKind, MONTHS_LONG } from '../../core/types';
+import { ADJUSTMENT, Transaction, todayISO, BUCKET_LABEL, GroupKind, MONTHS_LONG } from '../../core/types';
 import { ContextMenu, MenuItem, Modal } from '../components';
 import { AccountModal } from '../Sidebar';
 import { platform } from '../../platform/platform';
@@ -14,6 +14,7 @@ export function CategorySelect({ value, onChange, disabled, allowNone = true, cl
   const kinds: GroupKind[] = ['INCOME', 'NEEDS', 'WANTS', 'INVESTMENT'];
   return (
     <select className={className} value={value ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value || null)}>
+      {value === ADJUSTMENT && <option value={ADJUSTMENT}>Balance adjustment</option>}
       {allowNone && <option value="">{disabled ? '—' : 'Uncategorised'}</option>}
       {kinds.flatMap((k) => store.groups.filter((g) => g.kind === k).map((g) => (
         <optgroup key={g.id} label={`${BUCKET_LABEL[k]} · ${g.name}`}>
@@ -147,6 +148,7 @@ export function AccountPage({ accountId, filter }: { accountId: string | null; f
   const catName = (t: Transaction) => {
     if (t.isParent) return <span className="split">Split ({store.children(t.id).length})</span>;
     if (!t.categoryId) return <span className="faint">{store.account(t.accountId).offBudget && !t.transferId ? '—' : t.transferId ? '' : 'Uncategorised'}</span>;
+    if (t.categoryId === ADJUSTMENT) return <span className="muted">Balance adjustment</span>;
     return store.categories.find((c) => c.id === t.categoryId)?.name ?? '?';
   };
   const payees = [...store.payees.keys()].sort();

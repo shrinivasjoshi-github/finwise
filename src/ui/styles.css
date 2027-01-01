@@ -252,7 +252,7 @@ table.tx{width:100%;border-collapse:collapse}
 #root{height:100%}
 .mbg{display:flex}
 .toast{display:flex;gap:12px;align-items:center}
-.toast button{background:none;border:none;color:var(--sidesel);font-weight:600;cursor:pointer;padding:0}
+.toast button{background:none;border:none;color:inherit;text-decoration:underline;font-weight:600;cursor:pointer;padding:0}
 .toast.err{background:var(--neg);color:#fff}
 .acctlink{cursor:pointer}
 .empty{padding:40px;text-align:center;color:var(--text2)}
@@ -359,3 +359,28 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 .welcome .ways button:disabled{opacity:.5;cursor:default}
 .welcome .ways b{font-weight:500}
 .welcome .ways span{font-size:12px;color:var(--text2)}
+
+/* Sidebar notes about accounts */
+.snote{display:block;margin:-2px 18px 4px;padding:0;border:none;background:none;color:#f5dc97;font-size:11px;text-align:left;cursor:pointer}
+.snote:hover{text-decoration:underline}
+.swarn{margin:8px 18px 4px;padding:7px 9px;border:1px solid #e5c76b66;border-radius:6px;font-size:12px;line-height:1.4;color:#f5dc97}
+.swarn button{padding:0;border:none;background:none;color:#fff;text-decoration:underline;cursor:pointer;font-size:12px}
+
+/* Reports → All: every report on one screen */
+.dash.all{gap:8px;height:calc(100vh - 106px);min-height:740px;grid-template-rows:76px repeat(3,minmax(0,1fr))}
+.dash.all .w{min-height:0;padding:9px 12px;overflow:hidden;display:flex;flex-direction:column}
+.dash.all .wh{margin-bottom:5px}
+.dash.all .wh b{font-size:12.5px}
+.dash.all .wh+*{min-height:0;overflow:auto}
+.dash.all .kv{gap:5px 10px}
+.dash.all .kv .l{font-size:12px}
+.dash.all .kv .v{font-size:19px!important;margin-top:1px}
+.dash.all .big{font-size:21px!important}
+.dash.all .prow{margin:2px 0!important;font-size:12px;gap:2px 8px}
+.dash.all .pbar{height:4px}
+.dash.all .lg{margin-top:2px}
+.dash.all .alert{padding:4px 0;font-size:12px}
+.dash.all .w:first-child{flex-direction:row;align-items:center;gap:26px}
+.dash.all .w:first-child .wh{margin:0;width:90px;flex-wrap:wrap;gap:2px 8px}
+.dash.all .w:first-child .kv{flex:1;grid-template-columns:repeat(4,1fr)}
+.sample~.dash.all{height:calc(100vh - 172px)}

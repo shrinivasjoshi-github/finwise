@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp, useFmt, useStore, useAct } from './ctx';
-import { currentBalances, totals } from '../core/budget';
+import { ClearHow, clearBalance, closedWithMoney, currentBalances, totals } from '../core/budget';
 import { Account, ACCOUNT_TYPES, OFF_BUDGET_TYPES, todayISO } from '../core/types';
 import { ContextMenu, Icon, Modal } from './components';
 import { usePrefs, setPrefs } from './prefs';
@@ -26,6 +26,9 @@ export function Sidebar() {
   const on = open.filter((a) => !a.offBudget);
   const off = open.filter((a) => a.offBudget);
   const closed = store.accounts.filter((a) => a.closed);
+  const stuck = closed.filter((a) => closedWithMoney(store, bal).has(a.id));
+  const left = on.filter((a) => !a.includeInTotal && bal[a.id]);
+  const [clearing, setClearing] = useState<Account | null>(null);
   const [showClosed, setShowClosed] = useState(false);
 
   useEffect(() => {
@@ -68,6 +71,11 @@ export function Sidebar() {
       </nav>
       <div className="sdiv" />
       <div className="agrp ul"><span>Current balance</span><span>{f.money(t.currentBalance)}</span></div>
+      {left.length > 0 && (
+        <button className="snote" title="Turn on “Include in Current balance” to count it" onClick={() => setModal(left[0])}>
+          Not counted: {left.length === 1 ? left[0].name : `${left.length} accounts`}
+        </button>
+      )}
       <div className="agrp" style={{ fontWeight: 500, fontSize: 12 }}><span>On budget</span><span>{f.money(t.onBudget)}</span></div>
       {on.map(acctRow)}
       <div className="agrp" style={{ fontWeight: 500, fontSize: 12, marginTop: 6 }}><span>Off budget</span><span>{f.money(t.offBudget)}</span></div>
@@ -80,6 +88,11 @@ export function Sidebar() {
           {showClosed && closed.map(acctRow)}
         </>
       )}
+      {stuck.map((a) => (
+        <div key={a.id} className="swarn">
+          Closed account “{a.name}” still has {f.money(bal[a.id])}{a.offBudget ? '' : ', which is counted in To Budget'}. <button onClick={() => setClearing(a)}>Fix this</button>
+        </div>
+      ))}
       <div className="sdiv" />
       <div className="agrp"><span>Net worth</span><span>{f.money(prefs.nwWithOff ? t.netWorthWith : t.netWorthWithout)}</span></div>
       <div className="nwtoggle">
@@ -93,6 +106,7 @@ export function Sidebar() {
         <button onClick={(e) => setHelp({ x: e.clientX, y: e.clientY - 150 })} title="Help">{Icon.help}Help</button>
       </div>
       {modal && <AccountModal account={modal === 'new' ? null : modal} onClose={() => setModal(null)} />}
+      {clearing && <ClearBalanceModal account={clearing} mode="fix" onClose={() => setClearing(null)} />}
       {help && (
         <ContextMenu x={help.x} y={help.y} onClose={() => setHelp(null)} items={[
           { label: 'User guide', onClick: () => platform.openExternal(REPO_URL + '#readme') },
@@ -104,6 +118,63 @@ export function Sidebar() {
         ]} />
       )}
     </aside>
+  );
+}
+
+/** Bring an account to zero: adjust, move or force. Used when closing an account, from Edit account, and to fix older closed accounts. */
+function ClearBalanceModal({ account, mode, onClose }: { account: Account; mode: 'zero' | 'close' | 'fix'; onClose(): void }) {
+  const store = useStore();
+  const { toast } = useApp();
+  const f = useFmt();
+  const bal = currentBalances(store)[account.id] ?? 0;
+  const others = store.accounts.filter((a) => !a.closed && a.id !== account.id);
+  const [how, setHow] = useState<ClearHow['how']>('adjust');
+  const [to, setTo] = useState((others.find((a) => a.primary) ?? others[0])?.id ?? '');
+  const [date, setDate] = useState(todayISO());
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const zero = f.money(0);
+  const budgetNote = account.offBudget ? '' : ` To Budget goes ${bal > 0 ? 'down' : 'up'} by ${f.money(Math.abs(bal))}.`;
+  const crosses = others.find((a) => a.id === to)?.offBudget !== account.offBudget;
+
+  const go = async () => {
+    if (how !== 'force' && !date) return setErr('Choose a date');
+    setBusy(true);
+    setErr('');
+    try {
+      await store.loadAllYears();
+      store.act(() => clearBalance(store, account.id, { ...(how === 'force' ? { how } : how === 'move' ? { how, date, to } : { how, date }), close: mode === 'close' }));
+      toast(mode === 'close' ? 'Account closed' : `Balance is now ${zero}`, { undo: true });
+      onClose();
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
+  };
+  const opt = (k: ClearHow['how'], title: string, text: string, disabled = false) => (
+    <label className={disabled ? 'faint' : ''}><input type="radio" name="clear" checked={how === k} disabled={disabled} onChange={() => setHow(k)} /><b>{title}</b><small>{text}</small></label>
+  );
+  return (
+    <Modal title={mode === 'close' ? `Close ${account.name}?` : `Set ${account.name} to ${zero}?`} onClose={onClose} footer={<>
+      <button className="btn" onClick={onClose}>Cancel</button>
+      <button className="btn primary" disabled={busy || (how === 'move' && !to)} onClick={() => void go()}>{mode === 'close' ? 'Close account' : `Set to ${zero}`}</button>
+    </>}>
+      <p style={{ marginTop: 0 }}>This account {mode === 'zero' ? 'has' : 'still has'} <b>{f.money(bal)}</b>. What should happen to it?</p>
+      <div className="choice" style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
+        {opt('adjust', `Adjust to ${zero}`, `Adds one “Balance adjustment” entry. It is not income or spending.${budgetNote}`)}
+        {opt('move', 'Move to another account', others.length ? 'Adds a transfer between the two accounts.' : 'You have no other open account.', !others.length)}
+        {opt('force', `Ignore it and force ${zero}`, `Adds no entry. The opening balance is changed instead, so past balances and net worth change too.${budgetNote}`)}
+      </div>
+      {how !== 'force' && (
+        <div className="two">
+          {how === 'move' && <div className="f"><label>{bal > 0 ? 'Move to' : 'Pay from'}</label><select value={to} onChange={(e) => setTo(e.target.value)}>{others.map((a) => <option key={a.id} value={a.id}>{a.name}{a.offBudget ? ' (off budget)' : ''}</option>)}</select></div>}
+          <div className="f"><label>Date</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+        </div>
+      )}
+      {how === 'move' && crosses && <div className="note">One account is on budget and the other is not, so To Budget changes by {f.money(Math.abs(bal))}.</div>}
+      <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Your other entries stay. You can undo this until you close Finwise.</p>
+      {err && <div className="err" role="alert">{err}</div>}
+    </Modal>
   );
 }
 
@@ -122,13 +193,17 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
   const [include, setInclude] = useState(account?.includeInTotal ?? true);
   const [notes, setNotes] = useState(account?.notes ?? '');
   const [err, setErr] = useState('');
+  const [clearing, setClearing] = useState<'zero' | 'close' | 'fix' | null>(null);
+  const bal = account ? currentBalances(store)[account.id] ?? 0 : 0;
   const isLoan = /loan|credit/i.test(type);
 
-  const save = () => {
+  const save = async () => {
     const op = opening.trim() ? f.parse(opening) : 0;
     if (op === null) return setErr('Opening balance is not a number');
     const data = { name, type, offBudget: off, opening: op, openingDate: date, primary, includeInTotal: include, notes };
     try {
+      // A change to an opening balance runs through every later year.
+      if (op || account?.opening) await store.loadAllYears();
       if (account) store.act(() => store.updateAccount(account.id, data));
       else {
         const a = store.act(() => store.addAccount(data));
@@ -141,11 +216,13 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
     }
   };
 
+  if (account && clearing) return <ClearBalanceModal account={account} mode={clearing} onClose={onClose} />;
   return (
     <Modal title={account ? 'Edit account' : 'Add account'} onClose={onClose} footer={
       <>
         {account && (
           <button className="btn bare" style={{ marginRight: 'auto', color: 'var(--neg)' }} onClick={() => {
+            if (!account.closed && bal) return setClearing('close');
             act(() => store.updateAccount(account.id, { closed: !account.closed }), account.closed ? 'Account reopened' : 'Account closed');
             onClose();
           }}>{account.closed ? 'Reopen account' : 'Close account'}</button>
@@ -172,6 +249,12 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
         <div className="f"><label>{isLoan ? 'Opening balance (owed amount as negative)' : 'Opening balance'}</label><input value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0" /></div>
         <div className="f"><label>As of date</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
       </div>
+      {account && bal !== 0 && (
+        <div className="srow" style={{ padding: '6px 0', borderBottom: 'none' }}>
+          <div className="lab"><b>Balance now: {f.money(bal)}</b><span>Adjust it, move it, or force it to zero.</span></div>
+          <button className="btn" onClick={() => setClearing(account.closed ? 'fix' : 'zero')}>Set balance to {f.money(0)}…</button>
+        </div>
+      )}
       <div className="srow" style={{ padding: '6px 0', borderBottom: 'none' }}>
         <div className="lab"><b>Primary account</b><span>Shown first and used as the default for new transactions.</span></div>
         <input type="checkbox" checked={primary} onChange={(e) => setPrimary(e.target.checked)} />

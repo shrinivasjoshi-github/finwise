@@ -49,6 +49,12 @@ export interface Category {
   sort: number;
 }
 
+/**
+ * Category of a "Balance adjustment" entry: it changes an account and To Budget, but is neither income nor spending.
+ * It is a fixed id, not a row in the categories table.
+ */
+export const ADJUSTMENT = 'adjustment';
+
 export interface Transaction {
   id: string;
   date: string; // YYYY-MM-DD
@@ -98,7 +104,13 @@ export interface Settings {
   dashboard: DashboardWidget[];
   /** Set on the sample budget, so the app can say that its numbers are made up. */
   sample?: boolean;
+  /** Which Reports view is open. Not set = Standard, or Custom if the layout was changed before views existed. */
+  reportView?: ReportView;
+  /** 2 = year openings were recalculated with the 0.5.0 rules. */
+  calc?: number;
 }
+
+export type ReportView = 'all' | 'standard' | 'custom';
 
 export interface DashboardWidget {
   id: string;

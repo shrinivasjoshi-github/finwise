@@ -169,7 +169,7 @@ export function LineChart({ labels, series, height = 160, fmt, bars }: { labels:
       ))}
       {min < 0 && <line x1={pl} x2={W - pr} y1={y(0)} y2={y(0)} stroke="var(--text3)" />}
       {labels.map((l, i) => (
-        <text key={i} x={x(i)} y={H - 4} textAnchor="middle">{l}</text>
+        <text key={i} x={x(i)} y={H - 4} textAnchor="middle">{band < 26 && labels.length === 12 && i % 2 ? '' : l}</text>
       ))}
       {series.map((s, si) =>
         bars ? (

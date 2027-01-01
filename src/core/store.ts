@@ -1,7 +1,7 @@
 import type { Database, SqlJsStatic } from 'sql.js';
 import { FileStore, enc, dec } from './files';
 import {
-  Account, Category, CategoryGroup, DEFAULT_SETTINGS, GroupKind, Settings, Transaction, YearOpening, YearPlan,
+  ADJUSTMENT, Account, Category, CategoryGroup, DEFAULT_SETTINGS, GroupKind, Settings, Transaction, YearOpening, YearPlan,
   todayISO, uid, yearOf,
 } from './types';
 
@@ -93,6 +93,7 @@ export class BudgetStore {
     const s = new BudgetStore(SQL, fs, info, opts.today);
     s.settings.name = name;
     opts.setup?.(s);
+    s.settings.calc = 2;
     if (opts.seed !== false) s.seedDefaults();
     s.tx.set(s.currentYear, []);
     s.budgets.set(s.currentYear, new Map());
@@ -121,6 +122,7 @@ export class BudgetStore {
     // Load the current year and the one before it (needed for the 3-month view in Jan/Feb).
     for (const y of [cy - 1, cy]) if (s.yearsOnDisk.has(y)) await s.loadYear(y);
     await s.rolloverIfNeeded();
+    await s.recalcOnce();
     return s;
   }
 
@@ -401,9 +403,16 @@ export class BudgetStore {
       closed: false, sort: this.accounts.length, notes: '', ...a, name,
     };
     if (acc.primary) this.accounts.forEach((x) => (x.primary = false));
-    if (!this.accounts.some((x) => x.primary) && !acc.offBudget) acc.primary = true;
+    if (!acc.primary && !acc.offBudget && !this.accounts.some((x) => x.primary && !x.closed)) {
+      this.accounts.forEach((x) => (x.primary = false));
+      acc.primary = true;
+    }
     this.accounts.push(acc);
     this.markMain();
+    if (acc.opening) {
+      this.shiftFirstOpening({ ...acc, opening: 0 }, acc);
+      this.recomputeOpeningsFrom(yearOf(acc.openingDate));
+    }
     this.emit();
     return acc;
   }
@@ -417,11 +426,30 @@ export class BudgetStore {
       patch.name = n;
     }
     if (patch.primary) this.accounts.forEach((x) => (x.primary = false));
+    const was = { ...a };
     Object.assign(a, patch);
     this.markMain();
     // On/off budget or opening changes affect year openings.
-    if ('offBudget' in patch || 'opening' in patch || 'openingDate' in patch) this.recomputeOpeningsFrom(yearOf(a.openingDate));
+    if ('offBudget' in patch || 'opening' in patch || 'openingDate' in patch) {
+      this.shiftFirstOpening(was, a);
+      this.recomputeOpeningsFrom(Math.min(yearOf(was.openingDate), yearOf(a.openingDate)));
+    }
     this.emit();
+  }
+  /** The first year can have a stored opening with nothing before it to recalculate it from: move it by the difference. */
+  private shiftFirstOpening(was: Account, now: Account) {
+    const first = Math.min(...this.yearsOnDisk, ...this.tx.keys());
+    const stored = this.openings.get(first);
+    if (!stored) return;
+    const held = (a: Account) => (a.openingDate < `${first}-01-01` ? a.opening : 0);
+    stored.accounts[now.id] = (stored.accounts[now.id] ?? 0) + held(now) - held(was);
+    stored.toBudget += (now.offBudget ? 0 : held(now)) - (was.offBudget ? 0 : held(was));
+  }
+  /** Change an opening balance, refusing if that would alter a locked year. */
+  forceOpening(id: string, opening: number) {
+    const y = yearOf(this.account(id).openingDate);
+    for (const l of this.settings.lockedYears) if (l >= y) this.assertUnlocked(l);
+    this.updateAccount(id, { opening });
   }
 
   account(id: string): Account {
@@ -566,7 +594,7 @@ export class BudgetStore {
     };
     if (this.account(row.accountId).offBudget && !row.transferId) row.categoryId = null;
     const y = this.insert(row);
-    if (row.payee && row.categoryId && !row.parentId) this.payees.set(row.payee, row.categoryId), this.markMain();
+    if (row.payee && row.categoryId && row.categoryId !== ADJUSTMENT && !row.parentId) this.payees.set(row.payee, row.categoryId), this.markMain();
     if (opts.notify !== false) {
       this.recomputeOpeningsFrom(y);
       this.emit();
@@ -661,7 +689,7 @@ export class BudgetStore {
         this.updateTransaction(c.id, cp);
       }
     }
-    if (patch.categoryId && t.payee && !t.transferId) {
+    if (patch.categoryId && patch.categoryId !== ADJUSTMENT && t.payee && !t.transferId) {
       this.payees.set(t.payee, patch.categoryId);
       this.markMain();
     }
@@ -832,7 +860,7 @@ export class BudgetStore {
     this.assertNothingLocked();
     const n = this.categories.length;
     for (const [y, list] of this.tx) {
-      for (const t of list) t.categoryId = null;
+      for (const t of list) if (t.categoryId !== ADJUSTMENT) t.categoryId = null;
       this.budgets.set(y, new Map());
       this.markYear(y);
     }
@@ -874,8 +902,13 @@ export class BudgetStore {
     const stored = this.openings.get(year);
     if (stored) return stored;
     const accounts: Record<string, number> = {};
-    for (const a of this.accounts) if (a.openingDate < `${year}-01-01`) accounts[a.id] = a.opening;
-    return { accounts, categories: {}, toBudget: 0, overspent: 0 };
+    let toBudget = 0; // money in on-budget accounts opened before the first year is there to budget
+    for (const a of this.accounts)
+      if (a.openingDate < `${year}-01-01`) {
+        accounts[a.id] = a.opening;
+        if (!a.offBudget) toBudget += a.opening;
+      }
+    return { accounts, categories: {}, toBudget, overspent: 0 };
   }
 
   /** Hook set by the budget engine so the store can compute next-year openings without a circular import. */
@@ -911,6 +944,23 @@ export class BudgetStore {
   /** Load every year from `fromYear` to now so openings can be chained (used before editing old years). */
   async ensureChainLoaded(fromYear: number) {
     for (const y of [...this.yearsOnDisk].sort()) if (y >= fromYear) await this.loadYear(y);
+  }
+
+  /**
+   * Before 0.5.0, money in accounts opened before the first year was missing from To Budget, and an account added with
+   * a date in an earlier year was missing from later years. Recalculate the stored openings once.
+   */
+  private async recalcOnce() {
+    if ((this.settings.calc ?? 1) >= 2 || !this.accounts.some((a) => a.opening && yearOf(a.openingDate) < this.currentYear)) return;
+    try {
+      await this.loadAllYears();
+    } catch {
+      return; // a year isn't available right now: try again next time
+    }
+    this.settings = { ...this.settings, calc: 2 };
+    this.recomputeOpeningsFrom(0);
+    this.markMain();
+    this.emit();
   }
 
   /** At the first open in a new year: yearly backup, compute openings, create the new year's file. */

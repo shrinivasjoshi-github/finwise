@@ -1,5 +1,5 @@
 import type { BudgetStore } from './store';
-import { Bucket, BUCKETS, GroupKind, Transaction, YearOpening, monthKey, monthOf, yearOf } from './types';
+import { ADJUSTMENT, Bucket, BUCKETS, GroupKind, Transaction, YearOpening, monthKey, monthOf, yearOf } from './types';
 
 export interface CatMonth {
   budgeted: number;
@@ -57,9 +57,11 @@ export function computeYear(store: BudgetStore, year: number, type = store.setti
   // activity per month per category
   const act = new Map<string, number>(); // `${m}|${cat}` → sum of amounts
   const income = new Array(12).fill(0);
+  const adjusted = new Array(12).fill(0);
   for (const t of list) {
     const m = parseInt(t.date.slice(5, 7), 10) - 1;
-    if (kind.get(t.categoryId!) === 'INCOME') income[m] += t.amount;
+    if (t.categoryId === ADJUSTMENT) adjusted[m] += t.amount;
+    else if (kind.get(t.categoryId!) === 'INCOME') income[m] += t.amount;
     else {
       const k = `${m}|${t.categoryId}`;
       act.set(k, (act.get(k) ?? 0) + t.amount);
@@ -87,8 +89,9 @@ export function computeYear(store: BudgetStore, year: number, type = store.setti
       if (bal > 0) nextCarry[c.id] = bal;
     }
     const inc = income[m] + startingIncome(store, mk);
-    const toBudget = prevToBudget - prevOverspent + inc - budgeted;
-    months.push({ month: mk, income: inc, budgeted, spent, toBudget, available: prevToBudget + inc, prevOverspent, overspent, cats });
+    const before = prevToBudget + adjusted[m];
+    const toBudget = before - prevOverspent + inc - budgeted;
+    months.push({ month: mk, income: inc, budgeted, spent, toBudget, available: before + inc, prevOverspent, overspent, cats });
     carry = nextCarry;
     prevToBudget = toBudget;
     prevOverspent = type === 'envelope' ? overspent : 0;
@@ -203,14 +206,43 @@ export function totals(store: BudgetStore, bal = currentBalances(store)): Totals
   return { currentBalance: current, onBudget: on, offBudget: off, netWorthWith: on + off, netWorthWithout: on };
 }
 
+/**
+ * Accounts that were closed with money still in them (possible before 0.5.0). Totals and net worth leave them out,
+ * and the sidebar asks what should happen to the money. Accounts closed properly stay in past net worth.
+ */
+export function closedWithMoney(store: BudgetStore, bal = currentBalances(store)): Set<string> {
+  return new Set(store.accounts.filter((a) => a.closed && bal[a.id]).map((a) => a.id));
+}
+
+export type ClearHow = { how: 'adjust'; date: string } | { how: 'move'; date: string; to: string } | { how: 'force' };
+
+/**
+ * Bring an account to exactly zero.
+ * adjust: one "Balance adjustment" entry. move: a transfer to another account.
+ * force: no entry; the opening balance is changed, so past balances change too.
+ * Call store.loadAllYears() first and wrap in act().
+ */
+export function clearBalance(store: BudgetStore, id: string, opts: ClearHow & { close?: boolean }) {
+  const a = store.account(id);
+  const bal = currentBalances(store)[id] ?? 0;
+  if (bal) {
+    if (opts.how === 'adjust') store.addTransaction({ accountId: id, date: opts.date, amount: -bal, payee: 'Balance adjustment', categoryId: a.offBudget ? null : ADJUSTMENT, cleared: true });
+    else if (opts.how === 'move') store.addTransfer({ from: bal > 0 ? id : opts.to, to: bal > 0 ? opts.to : id, date: opts.date, amount: Math.abs(bal), notes: 'Balance moved', categoryId: ADJUSTMENT, cleared: true });
+    else store.forceOpening(id, a.opening - bal);
+    if (currentBalances(store)[id]) throw new Error('The balance could not be set to zero. Nothing was changed.');
+  }
+  if (opts.close) store.updateAccount(id, { closed: true });
+}
+
 /** Month-end net worth for each month of a loaded year. */
 export function netWorthSeries(store: BudgetStore, year: number, withOffBudget: boolean): number[] {
   const out: number[] = [];
+  const skip = closedWithMoney(store);
   for (let m = 0; m < 12; m++) {
     const end = new Date(year, m + 1, 0).getDate();
     const bal = balancesAt(store, `${monthKey(year, m)}-${String(end).padStart(2, '0')}`);
     let v = 0;
-    for (const a of store.accounts) if (withOffBudget || !a.offBudget) v += bal[a.id] ?? 0;
+    for (const a of store.accounts) if (!skip.has(a.id) && (withOffBudget || !a.offBudget)) v += bal[a.id] ?? 0;
     out.push(v);
   }
   return out;
