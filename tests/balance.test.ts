@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import initSqlJs, { SqlJsStatic } from 'sql.js';
 import { MemoryFileStore } from '../src/core/files';
 import { BudgetStore } from '../src/core/store';
-import { attachEngine, clearBalance, closedWithMoney, computeYear, currentBalances, monthMoney, netWorthSeries, periodSummary, removeAccount, totals } from '../src/core/budget';
+import { attachEngine, clearBalance, closedWithMoney, computeYear, currentBalances, monthMoney, netWorthSeries, periodSummary, planShare, removeAccount, totals } from '../src/core/budget';
 
 let SQL: SqlJsStatic;
 beforeAll(async () => { SQL = await initSqlJs(); });
@@ -271,5 +271,24 @@ describe('deleting an account', () => {
     const fresh = s.addAccount({ name: 'Wallet', opening: 10, openingDate: '2027-01-01' });
     removeAccount(s, fresh.id);
     expect(s.accounts.some((a) => a.id === fresh.id)).toBe(false);
+  });
+});
+
+describe('planned % of the monthly plan', () => {
+  it('uses that year\'s plan, warns only for Needs and Wants, and hides when there is nothing to show', async () => {
+    const s = await BudgetStore.create(SQL, new MemoryFileStore(), 'Plan', opts('2027-01-05'));
+    s.setPlan({ year: 2026, monthly: 9000000, NEEDS: 50, WANTS: 25, INVESTMENT: 25 });
+    s.setPlan({ year: 2027, monthly: 10000000, NEEDS: 50, WANTS: 20, INVESTMENT: 30 });
+    expect(planShare(s, 2027, 3500000, 'NEEDS')).toEqual({ label: '35%', over: false });
+    expect(planShare(s, 2027, 5000000, 'NEEDS')).toEqual({ label: '50%', over: false });
+    expect(planShare(s, 2027, 5460000, 'NEEDS')).toEqual({ label: '55%', over: true });
+    expect(planShare(s, 2026, 5460000, 'NEEDS')).toEqual({ label: '61%', over: true });
+    expect(planShare(s, 2027, 2500000, 'WANTS')).toEqual({ label: '25%', over: true });
+    expect(planShare(s, 2027, 4100000, 'INVESTMENT')).toEqual({ label: '41%', over: false });
+    expect(planShare(s, 2027, 9000000)).toEqual({ label: '90%', over: false });
+    expect(planShare(s, 2027, 40000)).toEqual({ label: '<1%', over: false });
+    expect(planShare(s, 2027, 0, 'NEEDS')).toBeNull();
+    s.setPlan({ year: 2027, monthly: 0, NEEDS: 50, WANTS: 20, INVESTMENT: 30 });
+    expect(planShare(s, 2027, 100, 'NEEDS')).toBeNull();
   });
 });

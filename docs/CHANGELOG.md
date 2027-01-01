@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.5 — Planned % of your plan
+
+- **Budget page:** each planned amount shows its share of your monthly plan, for Needs / Wants / Investment, every group and every category
+- **Month box:** Needs, Wants and Investment show the same planned % next to the name
+- Needs or Wants turns red when you plan more than its limit
+- The % is left out where there is no room for it, for example with 3 months in a small window
+- **Fixed:** the + or − in the month box could drop onto its own line
+
 ## 0.5.4 — Bigger Finwise name
 
 - The Finwise logo and name in the side menu are bigger, with a separator line below

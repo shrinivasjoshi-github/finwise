@@ -83,14 +83,14 @@ table.bg{border-collapse:collapse;width:100%;min-width:900px;table-layout:fixed}
 .mmenu{position:absolute;right:8px;top:9px;border:none;background:none;cursor:pointer;color:var(--text2);font-size:16px;line-height:1;padding:3px 7px;border-radius:4px}
 .mmenu:hover{background:var(--hover)}
 .msum{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;padding:9px 14px;font-size:12px;background:var(--card);border-top:1px solid var(--border);border-bottom:1px solid var(--border);grid-auto-flow:row dense}
-.msum b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums;grid-column:2}
+.msum b{text-align:right;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums;grid-column:2}
 .msum span{color:var(--text2);white-space:nowrap}
 .tobud{text-align:left;padding:0 14px 8px;order:-1}
 .tobud .v{font-size:24px;font-weight:600;letter-spacing:-.3px;color:var(--text)}
 .tobud .l{font-size:12px;color:var(--text2)}
 .tobud.ok .v{color:var(--text);font-size:24px}.tobud.bad .v{color:var(--neg)}.tobud.zero .v{color:var(--text)}
 .mini{padding:11px 14px 13px;display:flex;flex-direction:column;gap:10px}
-.mrow{display:grid;grid-template-columns:1fr auto 40px;gap:5px 8px;align-items:center;font-size:12px;color:var(--text)}
+.mrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto 40px;gap:5px 8px;align-items:center;font-size:12px;color:var(--text)}
 .mrow>span:first-child{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .mrow .bar{height:5px;background:var(--border);border-radius:4px;position:relative;overflow:hidden;order:9;grid-column:1/-1;width:100%}
 .mrow .bar i{position:absolute;inset:0 auto 0 0;border-radius:4px}
@@ -367,3 +367,13 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 .tots div:first-child,.tots .sum{color:#fff;font-weight:600}
 .tots div:first-child b,.tots .sum b{font-weight:600}
 .tots .sum{border-top:1px solid #ffffff22;margin-top:4px;padding-top:8px}
+
+/* Planned %: sits beside the amount when there is room. Without room it wraps to a second line, which is cut off. */
+.pcell{display:flex;flex-flow:row-reverse wrap;align-content:flex-start;justify-content:space-between;column-gap:6px;height:22px;overflow:hidden}
+.pcell>*{line-height:22px;white-space:nowrap}
+.pcell .bud{flex:1 0 auto;width:0;min-width:0;height:22px}
+.shr{font-size:11px;font-weight:500;color:var(--text2)}
+.pcell:focus-within .shr{display:none}
+.plp{display:flex;flex-wrap:wrap;height:16px;line-height:16px;overflow:hidden;white-space:nowrap;font-size:11px;color:var(--text2)}
+.plp::before{content:'';width:0;height:16px}
+.shr.over,.plp.over{color:var(--neg)}

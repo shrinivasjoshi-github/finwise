@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp, useAct, useFmt, useStore } from '../ctx';
-import { computeYear, bucketStats, budgetPreset, recurringGrid, MonthResult, monthMoney, totals } from '../../core/budget';
+import { computeYear, bucketStats, budgetPreset, recurringGrid, MonthResult, monthMoney, totals, planShare } from '../../core/budget';
 import { Bucket, BUCKETS, BUCKET_LABEL, Category, CategoryGroup, GroupKind, MONTHS_LONG, MONTHS_SHORT, monthKey, todayISO } from '../../core/types';
 import { CommitInput, ContextMenu, MenuItem, Modal } from '../components';
 import { usePrefs, setPrefs } from '../prefs';
@@ -44,6 +44,12 @@ export function BudgetPage() {
   const plan = store.planFor(year);
   const groupsBy = (k: GroupKind) => store.groups.filter((g) => g.kind === k && (showHidden || !g.hidden));
   const catsOf = (g: CategoryGroup) => store.categories.filter((c) => c.groupId === g.id && (showHidden || !c.hidden)).sort(byName);
+  /** Planned cell: the amount, with its % of the monthly plan before it when there is room. */
+  const planned = (mk: string, amount: number, cell: React.ReactNode, bucket?: GroupKind) => {
+    const y = +mk.slice(0, 4), p = planShare(store, y, amount, bucket);
+    const limit = bucket && bucket !== 'INCOME' ? ` (your plan: ${store.planFor(y)[bucket]}%)` : '';
+    return <div className="pcell">{cell}{p && <span className={'shr' + (p.over ? ' over' : '')} title={`${p.label} of the ${f.money(store.planFor(y).monthly)} monthly plan${limit}`}>{p.label}</span>}</div>;
+  };
   const locked = (mk: string) => store.isLocked(+mk.slice(0, 4));
 
   const catMenu = (e: React.MouseEvent, c: Category) => {
@@ -171,9 +177,12 @@ export function BudgetPage() {
                             {stats.map((s) => {
                               const pct = s.target ? (s.spent / s.target) * 100 : 0;
                               const over = s.spent > s.target && s.bucket !== 'INVESTMENT';
+                              // Same amount as the Needs / Wants / Investment row below, so the two always agree.
+                              const share = planShare(store, y, sum(groupsBy(s.bucket).flatMap(catsOf), mk, 'budgeted'), s.bucket);
                               return (
                                 <div key={s.bucket} className="mrow" title={`Spent ${f.money(s.spent)} of ${f.money(s.target)} planned`}>
                                   <span><i className="dot" style={{ background: COLOR_VAR[s.bucket] }} /> {BUCKET_LABEL[s.bucket]}</span>
+                                  <span className={'plp' + (share?.over ? ' over' : '')}>{share && `${share.label} ${tracking ? 'planned' : 'budgeted'}`}</span>
                                   <div className="bar"><i style={{ width: Math.min(100, pct) + '%', background: over ? 'var(--neg)' : COLOR_VAR[s.bucket] }} /></div>
                                   <span className="v">{f.short(s.spent)} <span className="faint">/ {f.short(s.target)}</span></span>
                                   <span className={'pc' + (over ? ' over' : '')}>{Math.round(pct)}%</span>
@@ -211,7 +220,7 @@ export function BudgetPage() {
                   {months.map((mk) => isInc ? [
                     <td key={mk + 'a'} className="num mstart" />, <td key={mk + 'b'} className="num">{f.money(-sum(allCats, mk, 'spent'))}</td>, <td key={mk + 'c'} className="num faint">received</td>,
                   ] : [
-                    <td key={mk + 'a'} className="num mstart">{f.money(sum(allCats, mk, 'budgeted'))}</td>,
+                    <td key={mk + 'a'} className="num mstart">{planned(mk, sum(allCats, mk, 'budgeted'), <span>{f.money(sum(allCats, mk, 'budgeted'))}</span>, k)}</td>,
                     <td key={mk + 'b'} className="num">{f.money(sum(allCats, mk, 'spent'))}</td>,
                     <td key={mk + 'c'} className="num">{f.money(sum(allCats, mk, 'balance'))}</td>,
                   ])}
@@ -227,7 +236,7 @@ export function BudgetPage() {
                       {months.map((mk) => isInc ? [
                         <td key={mk + 'a'} className="mstart" />, <td key={mk + 'b'} className="num">{f.money(-sum(cats, mk, 'spent'))}</td>, <td key={mk + 'c'} />,
                       ] : [
-                        <td key={mk + 'a'} className="num mstart">{f.money(sum(cats, mk, 'budgeted'))}</td>,
+                        <td key={mk + 'a'} className="num mstart">{planned(mk, sum(cats, mk, 'budgeted'), <span>{f.money(sum(cats, mk, 'budgeted'))}</span>)}</td>,
                         <td key={mk + 'b'} className="num">{f.money(sum(cats, mk, 'spent'))}</td>,
                         <td key={mk + 'c'} className="num">{f.money(sum(cats, mk, 'balance'))}</td>,
                       ])}
@@ -249,13 +258,13 @@ export function BudgetPage() {
                           }
                           return [
                             <td key={mk + 'a'} className="num mstart">
-                              {locked(mk) ? f.money(cm?.budgeted ?? 0) : (
-                                <CommitInput className="bud" value={f.input(cm?.budgeted ?? 0)} placeholder="0" onCommit={(v) => {
+                              {planned(mk, cm?.budgeted ?? 0, locked(mk) ? <span>{f.money(cm?.budgeted ?? 0)}</span> : (
+                                <CommitInput className="bud" style={{ flexBasis: `${f.input(cm?.budgeted ?? 0).length + 1}ch` }} value={f.input(cm?.budgeted ?? 0)} placeholder="0" onCommit={(v) => {
                                   const n = v.trim() ? f.parse(v) : 0;
                                   if (n === null) return toast('Not a number', { error: true });
                                   act(() => store.setBudgeted(mk, c.id, n));
                                 }} />
-                              )}
+                              ))}
                             </td>,
                             <td key={mk + 'b'} className="num"><button className="spent" title="Show and add transactions" onClick={() => go({ name: 'all', categoryId: c.id, month: mk })}>{f.money(cm?.spent ?? 0)}</button></td>,
                             <td key={mk + 'c'} className="num">{balPill(cm?.balance ?? 0)}</td>,

@@ -148,6 +148,17 @@ export function bucketStats(store: BudgetStore, res: MonthResult, year: number):
   });
 }
 
+/**
+ * A planned amount as a whole % of that year's monthly plan; null when there is nothing to show.
+ * over: Needs or Wants planned above their limit (investing more is fine).
+ */
+export function planShare(store: BudgetStore, year: number, amount: number, bucket?: GroupKind): { label: string; over: boolean } | null {
+  const plan = store.planFor(year);
+  if (!(plan.monthly > 0) || amount <= 0) return null;
+  const pct = Math.round((amount / plan.monthly) * 100);
+  return { label: pct ? `${pct}%` : '<1%', over: (bucket === 'NEEDS' || bucket === 'WANTS') && pct > plan[bucket] };
+}
+
 /** Planned (bottom-up) per bucket vs the plan target (top-down). */
 export function plannedVsTarget(store: BudgetStore, year: number) {
   const plan = store.planFor(year);
