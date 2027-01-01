@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp, useFmt, useStore, useAct } from './ctx';
-import { ClearHow, clearBalance, closedWithMoney, currentBalances, totals } from '../core/budget';
+import { ClearHow, clearBalance, currentBalances, totals } from '../core/budget';
 import { Account, ACCOUNT_TYPES, OFF_BUDGET_TYPES, todayISO } from '../core/types';
 import { ContextMenu, Icon, Modal } from './components';
 import { usePrefs, setPrefs } from './prefs';
@@ -26,9 +26,6 @@ export function Sidebar() {
   const on = open.filter((a) => !a.offBudget);
   const off = open.filter((a) => a.offBudget);
   const closed = store.accounts.filter((a) => a.closed);
-  const stuck = closed.filter((a) => closedWithMoney(store, bal).has(a.id));
-  const left = on.filter((a) => !a.includeInTotal && bal[a.id]);
-  const [clearing, setClearing] = useState<Account | null>(null);
   const [showClosed, setShowClosed] = useState(false);
 
   useEffect(() => {
@@ -71,11 +68,6 @@ export function Sidebar() {
       </nav>
       <div className="sdiv" />
       <div className="agrp ul"><span>Current balance</span><span>{f.money(t.currentBalance)}</span></div>
-      {left.length > 0 && (
-        <button className="snote" title="Turn on “Include in Current balance” to count it" onClick={() => setModal(left[0])}>
-          Not counted: {left.length === 1 ? left[0].name : `${left.length} accounts`}
-        </button>
-      )}
       <div className="agrp" style={{ fontWeight: 500, fontSize: 12 }}><span>On budget</span><span>{f.money(t.onBudget)}</span></div>
       {on.map(acctRow)}
       <div className="agrp" style={{ fontWeight: 500, fontSize: 12, marginTop: 6 }}><span>Off budget</span><span>{f.money(t.offBudget)}</span></div>
@@ -88,11 +80,6 @@ export function Sidebar() {
           {showClosed && closed.map(acctRow)}
         </>
       )}
-      {stuck.map((a) => (
-        <div key={a.id} className="swarn">
-          Closed account “{a.name}” still has {f.money(bal[a.id])}{a.offBudget ? '' : ', which is counted in To Budget'}. <button onClick={() => setClearing(a)}>Fix this</button>
-        </div>
-      ))}
       <div className="sdiv" />
       <div className="agrp"><span>Net worth</span><span>{f.money(prefs.nwWithOff ? t.netWorthWith : t.netWorthWithout)}</span></div>
       <div className="nwtoggle">
@@ -106,7 +93,6 @@ export function Sidebar() {
         <button onClick={(e) => setHelp({ x: e.clientX, y: e.clientY - 150 })} title="Help">{Icon.help}Help</button>
       </div>
       {modal && <AccountModal account={modal === 'new' ? null : modal} onClose={() => setModal(null)} />}
-      {clearing && <ClearBalanceModal account={clearing} mode="fix" onClose={() => setClearing(null)} />}
       {help && (
         <ContextMenu x={help.x} y={help.y} onClose={() => setHelp(null)} items={[
           { label: 'User guide', onClick: () => platform.openExternal(REPO_URL + '#readme') },
@@ -122,7 +108,7 @@ export function Sidebar() {
 }
 
 /** Bring an account to zero: adjust, move or force. Used when closing an account, from Edit account, and to fix older closed accounts. */
-function ClearBalanceModal({ account, mode, onClose }: { account: Account; mode: 'zero' | 'close' | 'fix'; onClose(): void }) {
+export function ClearBalanceModal({ account, mode, onClose }: { account: Account; mode: 'zero' | 'close' | 'fix'; onClose(): void }) {
   const store = useStore();
   const { toast } = useApp();
   const f = useFmt();

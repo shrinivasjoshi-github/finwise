@@ -1,4 +1,4 @@
-# Requirements (v0.14)
+# Requirements (v0.15)
 
 > This is Finwise's planning document. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](CHANGELOG.md).
 > App name: **Finwise** (financial + wisdom). The display name can change later, see REPO-6.
@@ -7,6 +7,8 @@
 It combines:
 - **Actual Budget's** capabilities (envelope budgeting, accounts, rules, schedules, reports, imports), and
 - the core logic of the author's earlier personal finance spreadsheet tool: a monthly budget split into **Needs / Wants / Investment** percentages, with category-level planned vs. actual, recurring tracking and analysis tabs.
+
+**What changed in v0.15**: the All / Standard / Custom report views were removed again in favour of one page (REP-1a); notes about accounts moved out of the side menu (ACC-5d, ACC-11c).
 
 **What changed in v0.14**: closing an account or setting it to zero asks to adjust, move or force (ACC-11a to ACC-11d); side menu, Reports and To Budget always agree (ACC-5d); report views All / Standard / Custom (REP-1a).
 
@@ -110,7 +112,7 @@ Priority key: **P0** = first release (v0.1) · **P1** = next · **P2** = later �
 | ACC-5a | When adding an account the user picks **On budget** or **Off budget**. The choice is suggested from the account type (bank/cash/card → On, PPF/MF/loan → Off) but the user decides. An off-budget account **never adds to the on-budget total or To Budget**. | P0 |
 | ACC-5b | **Off-budget balances are calculated exactly like on-budget ones** (opening + transactions). Only where they are counted differs. | P0 |
 | ACC-5c | Totals shown: **Current balance** = on-budget accounts only. **Net worth** = on-budget + off-budget (including loans as negative). A **Without off-budget (default) / With off-budget toggle button** switches Net worth between full and liquid-only, in the sidebar and on the Net worth widgets. | P0 |
-| ACC-5d | **Totals agree everywhere**: the side menu and Reports show the same net worth. Accounts opened before the first year count in To Budget. The side menu names accounts that are not included in Current balance. | P0 |
+| ACC-5d | **Totals agree everywhere**: the side menu and Reports show the same net worth. Accounts opened before the first year count in To Budget. The side menu shows only accounts and amounts; **Include in Current balance** is set in Edit account. | P0 |
 | ACC-6 | Balance is always **calculated** from opening balance + transactions, never stored (old tool §3.1). Shows cleared, uncleared and total. | P0 |
 | ACC-7 | **Include in total** checkbox per account (old tool `includeInTotal`), for example to keep PPF visible without counting it in "available balance". | P0 |
 | ACC-8 | **Primary account ★**: the default "From" account when adding transactions (old tool). | P0 |
@@ -119,7 +121,7 @@ Priority key: **P0** = first release (v0.1) · **P1** = next · **P2** = later �
 | ACC-11 | Close / reopen an account. Closed accounts are hidden but their history stays. | P0 |
 | ACC-11a | **Closing an account that has money asks what to do**: **Adjust** (one "Balance adjustment" entry, neither income nor spending, To Budget changes), **Move** (a transfer to another account) or **Ignore and force zero** (no entry; the opening balance is changed, so the past changes too). | P0 |
 | ACC-11b | **Set balance to zero** in Edit account, with the same three choices. Undoable. | P0 |
-| ACC-11c | An account closed with money before 0.5.0 is left out of net worth and shown in the side menu with a **Fix this** link. Nothing is changed without the user choosing. | P0 |
+| ACC-11c | An account closed with money before 0.5.0 is left out of net worth and shown in the Alerts widget and on that account's page with a **Fix this** link. Nothing is changed without the user choosing. | P0 |
 | ACC-11d | Force is refused when it would change a locked year. | P0 |
 | ACC-12 | Renaming an account updates everywhere automatically (old tool §7.29). Built in because transactions link to account IDs, not names. | P0 |
 
@@ -187,7 +189,7 @@ No report tabs. **Reports** is one dashboard made of **widgets (cards)** that yo
 | ID | Requirement | P |
 |----|-------------|---|
 | REP-1 | **Dashboard**: a grid of widgets. "+ Add widget" picks from the list below. Each widget can be moved (drag), resized, renamed, duplicated or removed (✕, with confirm). Layout is saved per budget file. | P0 |
-| REP-1a | **Views**: **All** (every report on one screen from 1440 × 900), **Standard** (Summary, Monthly trend, Needs / Wants / Investment, Net worth, Alerts; default) and **Custom** (the user's own layout; Add widget and Reset layout appear only here). The choice is saved per budget. | P0 |
+| REP-1a | **One page, no separate views.** Reset layout brings back the 8 default widgets. Add widget lists all 12 and marks those already on the page with ✓ Added; they can't be added twice. | P0 |
 | REP-2 | **Period bar at the top** of the dashboard: **Monthly · Quarterly · Yearly** grouping + **Year ▾** dropdown (+ month or quarter picker when Monthly/Quarterly is chosen). All widgets follow it unless a widget has its own period set. | P0 |
 | REP-2a | **Moving widgets**: drag a widget by its **⠿ handle** onto another widget's place, or use the **← →** buttons that appear on hover. The new order is saved. | P0 |
 | REP-3 | Clicking a widget opens it **full-size** with filters (accounts, buckets, categories), and clicking any bar or total shows its transactions. | P1 |
@@ -417,6 +419,6 @@ This section was intentionally removed.
 | **v0.2** ✅ shipped | Web app (PWA) on GitHub Pages · offline · automatic updates · Google Drive sync with conflict handling · optional Drive password · local folder copy · backup reminder |
 | **v0.3** ✅ shipped | Danger zone: delete backups, entries, categories or a budget; start from scratch · Drive trash |
 | **v0.4** ✅ shipped | New design and dark theme · welcome page with privacy message · sample banner · row spacing |
-| **v0.5** ✅ shipped | Set to zero / close account choices · totals agree everywhere · report views |
+| **v0.5** ✅ shipped | Set to zero / close account choices · totals agree everywhere |
 | Next | Rules, schedules, reconcile, widgets W7, W9, W11–W13, full-size widget view, OFX/QIF, Actual CSV import, Lock year, update check, app lock (if Q10 = yes) |
 | v0.3 | Widgets W14–W16, multiple dashboards, privacy mode, command palette, bucket colour editing |

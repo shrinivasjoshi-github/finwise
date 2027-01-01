@@ -3,7 +3,7 @@ import { useApp, useAct, useFmt, useStore } from '../ctx';
 import { clearedBalance, currentBalances } from '../../core/budget';
 import { ADJUSTMENT, Transaction, todayISO, BUCKET_LABEL, GroupKind, MONTHS_LONG } from '../../core/types';
 import { ContextMenu, MenuItem, Modal } from '../components';
-import { AccountModal } from '../Sidebar';
+import { AccountModal, ClearBalanceModal } from '../Sidebar';
 import { platform } from '../../platform/platform';
 import { parseCsv, guessMapping, buildCsvRows, commitCsvRows, CsvMapping, CsvRow } from '../../core/importers';
 import { dec } from '../../core/files';
@@ -56,7 +56,7 @@ export function AccountPage({ accountId, filter }: { accountId: string | null; f
   const defaultAcct = accountId ?? store.accounts.find((a) => a.primary && !a.closed)?.id ?? store.accounts.find((a) => !a.closed)?.id ?? '';
   const [adding, setAdding] = useState<Draft | null>(() => (filter && !store.isLocked(+filter.month.slice(0, 4)) ? blank() : null));
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
-  const [modal, setModal] = useState<null | 'edit' | 'transfer' | 'split' | 'csv' | { split: Transaction }>(null);
+  const [modal, setModal] = useState<null | 'edit' | 'clear' | 'transfer' | 'split' | 'csv' | { split: Transaction }>(null);
 
   useEffect(() => {
     void store.loadYear(year);
@@ -215,6 +215,9 @@ export function AccountPage({ accountId, filter }: { accountId: string | null; f
         <button className="btn" onClick={() => setModal('split')}>Split</button>
         {account && <button className="btn" onClick={() => setModal('csv')}>Import CSV</button>}
       </div>
+      {account?.closed && (bal[account.id] ?? 0) !== 0 && (
+        <div className="note" style={{ margin: '0 24px 12px' }}>This closed account still has {f.money(bal[account.id])}{account.offBudget ? '' : ', which is counted in To Budget'}. <button className="link" onClick={() => setModal('clear')}>Fix this</button></div>
+      )}
       <datalist id="payees">{payees.map((p) => <option key={p} value={p} />)}</datalist>
       <div className="tbl-wrap">
         <table className="tx">
@@ -277,6 +280,7 @@ export function AccountPage({ accountId, filter }: { accountId: string | null; f
       </div>
       <p className="faint" style={{ padding: '8px 24px', fontSize: 12 }}>Double-click a row to edit. Right-click for more. <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels, <kbd>⌘/Ctrl Z</kbd> undoes.</p>
       {menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />}
+      {modal === 'clear' && account && <ClearBalanceModal account={account} mode="fix" onClose={() => setModal(null)} />}
       {modal === 'edit' && account && <AccountModal account={account} onClose={() => setModal(null)} />}
       {modal === 'transfer' && <TransferModal defaultFrom={defaultAcct} onClose={() => setModal(null)} />}
       {modal === 'split' && <SplitModal accountId={defaultAcct} onClose={() => setModal(null)} />}

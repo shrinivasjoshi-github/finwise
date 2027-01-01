@@ -104,13 +104,9 @@ export interface Settings {
   dashboard: DashboardWidget[];
   /** Set on the sample budget, so the app can say that its numbers are made up. */
   sample?: boolean;
-  /** Which Reports view is open. Not set = Standard, or Custom if the layout was changed before views existed. */
-  reportView?: ReportView;
   /** 2 = year openings were recalculated with the 0.5.0 rules. */
   calc?: number;
 }
-
-export type ReportView = 'all' | 'standard' | 'custom';
 
 export interface DashboardWidget {
   id: string;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 — Simpler reports and side menu
+
+- **Reports** is one page again. The All, Standard and Custom buttons are gone, and **Add widget** and **Reset layout** are always there. Your own layout is kept
+- **Add widget** marks the widgets already on your page with **✓ Added**, so the same one isn't added twice
+- The side menu shows only accounts and amounts. A closed account that still has money is now shown under **Alerts** in Reports and on that account's own page, with the same **Fix this** link
+
 ## 0.5.0 — Balances that agree, and report views
 
 - **Fixed:** an account closed with money still in it was left out of the side menu but still counted in Reports. They now show the same net worth

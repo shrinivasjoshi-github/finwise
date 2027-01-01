@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAct, useFmt, useStore } from '../ctx';
-import { computeYear, netWorthSeries, periodSummary, recurringGrid, balancesAt, closedWithMoney, YearResult } from '../../core/budget';
-import { BUCKETS, BUCKET_LABEL, DashboardWidget, DEFAULT_DASHBOARD, MONTHS_LONG, MONTHS_SHORT, ReportView, todayISO, uid, Bucket } from '../../core/types';
+import { computeYear, netWorthSeries, periodSummary, recurringGrid, balancesAt, closedWithMoney, currentBalances, YearResult } from '../../core/budget';
+import { Account, BUCKETS, BUCKET_LABEL, DashboardWidget, DEFAULT_DASHBOARD, MONTHS_LONG, MONTHS_SHORT, todayISO, uid, Bucket } from '../../core/types';
 import { LineChart, Legend, Modal, Seg } from '../components';
 import { bucketColor } from './Budget';
 import { usePrefs } from '../prefs';
+import { ClearBalanceModal } from '../Sidebar';
 
 type Period = 'month' | 'quarter' | 'year';
 
@@ -22,10 +23,6 @@ export const WIDGETS: Record<string, { title: string; desc: string; span: number
   topcats: { title: 'Top categories', desc: 'Where most of the money went', span: 6 },
   recurring: { title: 'Recurring status', desc: 'Paid / missed recurring payments this year', span: 6 },
 };
-
-/** Fixed views. "All" is arranged to fit one screen: Summary on top, then three rows. */
-const ALL: DashboardWidget[] = ([['yearsum', 12], ['trend', 3], ['nwi', 3], ['networth', 3], ['savings', 3], ['thismonth', 3], ['cash3', 3], ['topcats', 3], ['patterns', 3], ['nwsum', 6], ['alerts', 3], ['recurring', 3]] as [string, number][]).map(([type, span]) => ({ id: 'all-' + type, type, span }));
-const STANDARD: DashboardWidget[] = ([['yearsum', 12], ['trend', 8], ['nwi', 4], ['networth', 8], ['alerts', 4]] as [string, number][]).map(([type, span]) => ({ id: 'std-' + type, type, span }));
 
 export function ReportsPage() {
   const store = useStore();
@@ -46,10 +43,7 @@ export function ReportsPage() {
   const months = period === 'year' ? [...Array(12).keys()] : period === 'quarter' ? [sub * 3, sub * 3 + 1, sub * 3 + 2] : [sub];
   const label = period === 'year' ? String(year) : period === 'quarter' ? `Q${sub + 1} ${year}` : `${MONTHS_LONG[sub]} ${year}`;
   const ready = store.tx.has(year);
-  const changedLayout = JSON.stringify(store.settings.dashboard) !== JSON.stringify(DEFAULT_DASHBOARD);
-  const view: ReportView = store.settings.reportView ?? (changedLayout ? 'custom' : 'standard');
-  const custom = view === 'custom';
-  const dash = view === 'all' ? ALL : view === 'standard' ? STANDARD : store.settings.dashboard;
+  const dash = store.settings.dashboard;
   const setDash = (d: DashboardWidget[]) => act(() => store.updateSettings({ dashboard: d }));
 
   const [over, setOver] = useState<string | null>(null);
@@ -78,12 +72,11 @@ export function ReportsPage() {
         {period === 'quarter' && <select className="btn" value={sub} onChange={(e) => setSub(+e.target.value)}>{[0, 1, 2, 3].map((q) => <option key={q} value={q}>Q{q + 1}</option>)}</select>}
         <select className="btn" value={year} onChange={(e) => setYear(+e.target.value)}>{years.map((y) => <option key={y}>{y}</option>)}</select>
         <div className="sp" />
-        <Seg<ReportView> value={view} options={[['all', 'All'], ['standard', 'Standard'], ['custom', 'Custom']]} onChange={(v) => store.updateSettings({ reportView: v })} />
-        {custom && <button className="btn" onClick={() => setAdding(true)}>+ Add widget</button>}
-        {custom && <button className="btn bare" onClick={() => setDash(structuredClone(DEFAULT_DASHBOARD))}>Reset layout</button>}
+        <button className="btn" onClick={() => setAdding(true)}>+ Add widget</button>
+        <button className="btn bare" onClick={() => setDash(structuredClone(DEFAULT_DASHBOARD))}>Reset layout</button>
       </div>
       {!ready ? <div className="empty">Loading {year}…</div> : (
-        <div className={'dash ' + view}>
+        <div className="dash">
           {dash.map((w) => {
             const def = WIDGETS[w.type];
             if (!def) return null;
@@ -96,16 +89,16 @@ export function ReportsPage() {
                 onDragOver={(e) => { if (!drag) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== w.id) setOver(w.id); }}
                 onDrop={(e) => { e.preventDefault(); const id = drag ?? e.dataTransfer.getData('text/plain'); if (id && id !== w.id) move(id, w.id); setDrag(null); setOver(null); setGrabbed(null); }}>
                 <div className="wh">
-                  {custom && <span className="grip" title="Drag to move" onMouseDown={() => setGrabbed(w.id)} onMouseUp={() => setGrabbed(null)}>⠿</span>}
+                  <span className="grip" title="Drag to move" onMouseDown={() => setGrabbed(w.id)} onMouseUp={() => setGrabbed(null)}>⠿</span>
                   <b>{def.title}</b><span className="per">{w.type === 'thismonth' ? `${MONTHS_LONG[+today.slice(5, 7) - 1]}` : w.type === 'nwsum' ? 'today' : label}</span>
-                  {custom && <span className="tools">
+                  <span className="tools">
                     <button title="Move earlier" onClick={() => shift(w.id, -1)}>←</button>
                     <button title="Move later" onClick={() => shift(w.id, 1)}>→</button>
                     <button title="Change width" onClick={() => setDash(dash.map((x) => (x.id === w.id ? { ...x, span: span >= 12 ? 4 : span + 2 } : x)))}>⇔</button>
                     <button title="Remove" onClick={() => setDash(dash.filter((x) => x.id !== w.id))}>✕</button>
-                  </span>}
+                  </span>
                 </div>
-                <Widget type={w.type} year={year} months={months} period={period} label={label} narrow={view === 'all' ? w.type !== 'nwsum' : span <= 4} fit={view === 'all'} />
+                <Widget type={w.type} year={year} months={months} period={period} label={label} narrow={span <= 4} />
               </div>
             );
           })}
@@ -115,11 +108,14 @@ export function ReportsPage() {
       {adding && (
         <Modal title="Add widget" onClose={() => setAdding(false)} footer={<button className="btn" onClick={() => setAdding(false)}>Close</button>}>
           <div className="widgetlist">
-            {Object.entries(WIDGETS).map(([k, w]) => (
-              <div key={k} onClick={() => { setDash([...dash, { id: uid().slice(0, 8), type: k }]); setAdding(false); }}>
-                <b>{w.title}</b>{dash.some((d) => d.type === k) && <span className="tag">on dashboard</span>}<small>{w.desc}</small>
-              </div>
-            ))}
+            {Object.entries(WIDGETS).map(([k, w]) => {
+              const added = dash.some((d) => d.type === k);
+              return (
+                <button key={k} disabled={added} onClick={() => { setDash([...dash, { id: uid().slice(0, 8), type: k }]); setAdding(false); }}>
+                  <b>{w.title}</b>{added && <span className="added">✓ Added</span>}<small>{w.desc}</small>
+                </button>
+              );
+            })}
           </div>
         </Modal>
       )}
@@ -128,11 +124,12 @@ export function ReportsPage() {
 }
 
 
-function Widget({ type, year, months, period, label, narrow, fit }: { fit?: boolean; type: string; year: number; months: number[]; period: Period; label: string; narrow: boolean }) {
+function Widget({ type, year, months, period, label, narrow }: { type: string; year: number; months: number[]; period: Period; label: string; narrow: boolean }) {
   const store = useStore();
   const f = useFmt();
   const prefs = usePrefs();
   const today = todayISO();
+  const [clearing, setClearing] = useState<Account | null>(null);
   const res: YearResult = useMemo(() => computeYear(store, year, 'tracking'), [store.version, year]); // eslint-disable-line
   const sum = useMemo(() => periodSummary(store, year, months), [store.version, year, months.join()]); // eslint-disable-line
   const kinds = new Map(store.categories.map((c) => [c.id, store.kindOf(c.id)]));
@@ -162,7 +159,7 @@ function Widget({ type, year, months, period, label, narrow, fit }: { fit?: bool
         { label: 'Expenses', color: 'var(--neg)', values: s.map((x) => x.e) },
         { label: 'Invested', color: 'var(--invest)', values: s.map((x) => x.inv) },
       ];
-      return <><LineChart labels={ms.map((m) => MONTHS_SHORT[m])} series={series} fmt={f.short} height={fit ? 130 : 160} bars={ms.length <= 3} /><Legend series={series} /></>;
+      return <><LineChart labels={ms.map((m) => MONTHS_SHORT[m])} series={series} fmt={f.short} bars={ms.length <= 3} /><Legend series={series} /></>;
     }
     case 'thismonth': {
       const cy = store.currentYear, cm = +today.slice(5, 7) - 1;
@@ -191,7 +188,7 @@ function Widget({ type, year, months, period, label, narrow, fit }: { fit?: bool
         <>
           <div className="big" style={{ fontSize: narrow ? 28 : 34 }}>{f.money(thisM[thisM.length - 1] ?? 0)}</div>
           <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>spent so far · last month by today {f.money(lastM[thisM.length - 1] ?? 0)}</div>
-          <LineChart labels={Array.from({ length: days }, (_, i) => (i % 5 === 0 ? String(i + 1) : ''))} series={series} fmt={f.short} height={fit ? 88 : 110} />
+          <LineChart labels={Array.from({ length: days }, (_, i) => (i % 5 === 0 ? String(i + 1) : ''))} series={series} fmt={f.short} height={110} />
           <Legend series={series} />
         </>
       );
@@ -222,7 +219,7 @@ function Widget({ type, year, months, period, label, narrow, fit }: { fit?: bool
       return (
         <>
           <div className="big">{f.money((prefs.nwWithOff ? withS : without)[cut - 1])}</div>
-          <LineChart labels={MONTHS_SHORT.slice(0, cut)} series={series} fmt={f.short} height={fit ? 95 : 140} />
+          <LineChart labels={MONTHS_SHORT.slice(0, cut)} series={series} fmt={f.short} height={140} />
           <Legend series={series} />
         </>
       );
@@ -272,7 +269,10 @@ function Widget({ type, year, months, period, label, narrow, fit }: { fit?: bool
       );
     }
     case 'alerts': {
-      const alerts: { icon: string; text: string }[] = [];
+      const alerts: { icon: string; text: string; fix?: Account }[] = [];
+      const held = currentBalances(store);
+      const stuck = closedWithMoney(store, held);
+      for (const a of store.accounts) if (stuck.has(a.id)) alerts.push({ icon: '🟠', text: `Closed account “${a.name}” still has ${f.money(held[a.id])}${a.offBudget ? '' : ', which is counted in To Budget'}.`, fix: a });
       const cur = store.settings.budgetType === 'envelope' ? computeYear(store, year) : res;
       const lastM = pastMonths[pastMonths.length - 1];
       if (lastM !== undefined) {
@@ -287,7 +287,8 @@ function Widget({ type, year, months, period, label, narrow, fit }: { fit?: bool
       const unc = (store.tx.get(year) ?? []).filter((t) => !t.categoryId && !t.isParent && !t.transferId && !off.has(t.accountId) && months.includes(+t.date.slice(5, 7) - 1)).length;
       if (unc) alerts.push({ icon: '🟡', text: `${unc} uncategorised transaction${unc > 1 ? 's' : ''}` });
       if (!store.plans.some((p) => p.year === year)) alerts.push({ icon: 'ℹ️', text: `No plan for ${year}; using ${store.planFor(year).monthly ? 'an earlier year' : 'defaults'}. Set it in Settings → Budget.` });
-      return alerts.length ? <div>{alerts.slice(0, 8).map((a, i) => <div key={i} className="alert"><span>{a.icon}</span><span>{a.text}</span></div>)}{alerts.length > 8 && <div className="faint">+{alerts.length - 8} more</div>}</div> : <div className="muted">All good — nothing needs attention. ✓</div>;
+      const modal = clearing && <ClearBalanceModal account={clearing} mode="fix" onClose={() => setClearing(null)} />;
+      return alerts.length ? <div>{modal}{alerts.slice(0, 8).map((a, i) => <div key={i} className="alert"><span>{a.icon}</span><span>{a.text}{a.fix && <> <button className="link" onClick={() => setClearing(a.fix!)}>Fix this</button></>}</span></div>)}{alerts.length > 8 && <div className="faint">+{alerts.length - 8} more</div>}</div> : <div className="muted">All good — nothing needs attention. ✓</div>;
     }
     case 'patterns': {
       const byDay = new Array(7).fill(0);
@@ -323,14 +324,14 @@ function Widget({ type, year, months, period, label, narrow, fit }: { fit?: bool
         <>
           <div className="big">{tot}%</div>
           <div className="muted" style={{ fontSize: 12 }}>of income not spent on Needs or Wants ({label})</div>
-          <LineChart labels={ms.map((m) => MONTHS_SHORT[m])} series={[{ label: 'Savings rate %', color: 'var(--pos)', values: vals }]} fmt={(v) => Math.round(v) + '%'} height={fit ? 100 : 110} bars={ms.length <= 3} />
+          <LineChart labels={ms.map((m) => MONTHS_SHORT[m])} series={[{ label: 'Savings rate %', color: 'var(--pos)', values: vals }]} fmt={(v) => Math.round(v) + '%'} height={110} bars={ms.length <= 3} />
         </>
       );
     }
     case 'topcats': {
       const tot = new Map<string, number>();
       for (const m of months) for (const [cid, cm] of Object.entries(computeYear(store, year, 'tracking').months[m].cats)) if (cm.spent > 0) tot.set(cid, (tot.get(cid) ?? 0) + cm.spent);
-      const list = [...tot].sort((a, b) => b[1] - a[1]).slice(0, fit ? 6 : 8);
+      const list = [...tot].sort((a, b) => b[1] - a[1]).slice(0, 8);
       const max = list[0]?.[1] ?? 1;
       return list.length ? (
         <div>

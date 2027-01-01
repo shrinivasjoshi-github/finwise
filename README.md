@@ -36,7 +36,7 @@ Your data stays in your browser, and in **your own Google Drive** if you choose.
 **Import and reports**
 - Bank statement **CSV** with column matching and duplicate detection
 - **Import from Actual Budget**: accounts, categories, transactions, splits, transfers and budget amounts
-- **Reports dashboard** by month, quarter or year: see all 12 on one screen, the main five, or your own layout, including spending trends, cash flow, net worth, savings rate and alerts
+- **Reports dashboard** by month, quarter or year: 12 widgets to add, remove, move and resize, including spending trends, cash flow, net worth, savings rate and alerts
 
 **Private and safe**
 - **Works offline**, with every change saved at once
