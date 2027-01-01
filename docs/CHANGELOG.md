@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.6 — Clearer limit, planned and spent
+
+- **Month box:** Needs, Wants and Investment now show three amounts: your limit, what you planned and what you spent. The only % left is your limit. In the bar, light is planned, solid is spent and the full bar is your limit
+- **Table:** the percentages have a heading, **% of plan**: each one is a share of your whole monthly plan
+- **Fixed:** with 3 months in a small window, amounts touched the edge of the month box
+- The sample budget uses the same plan in both years, so its figures are easier to follow
+
 ## 0.5.5 — Planned % of your plan
 
 - **Budget page:** each planned amount shows its share of your monthly plan, for Needs / Wants / Investment, every group and every category

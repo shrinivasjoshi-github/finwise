@@ -82,21 +82,14 @@ table.bg{border-collapse:collapse;width:100%;min-width:900px;table-layout:fixed}
 .mname{position:relative;font-size:14px;font-weight:600;text-align:left;padding:11px 14px;border-bottom:none;order:-2}
 .mmenu{position:absolute;right:8px;top:9px;border:none;background:none;cursor:pointer;color:var(--text2);font-size:16px;line-height:1;padding:3px 7px;border-radius:4px}
 .mmenu:hover{background:var(--hover)}
-.msum{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;padding:9px 14px;font-size:12px;background:var(--card);border-top:1px solid var(--border);border-bottom:1px solid var(--border);grid-auto-flow:row dense}
+.msum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:9px 14px;font-size:12px;background:var(--card);border-top:1px solid var(--border);border-bottom:1px solid var(--border);grid-auto-flow:row dense}
 .msum b{text-align:right;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums;grid-column:2}
-.msum span{color:var(--text2);white-space:nowrap}
+.msum span{color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tobud{text-align:left;padding:0 14px 8px;order:-1}
 .tobud .v{font-size:24px;font-weight:600;letter-spacing:-.3px;color:var(--text)}
 .tobud .l{font-size:12px;color:var(--text2)}
 .tobud.ok .v{color:var(--text);font-size:24px}.tobud.bad .v{color:var(--neg)}.tobud.zero .v{color:var(--text)}
 .mini{padding:11px 14px 13px;display:flex;flex-direction:column;gap:10px}
-.mrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto 40px;gap:5px 8px;align-items:center;font-size:12px;color:var(--text)}
-.mrow>span:first-child{display:flex;align-items:center;gap:5px;white-space:nowrap}
-.mrow .bar{height:5px;background:var(--border);border-radius:4px;position:relative;overflow:hidden;order:9;grid-column:1/-1;width:100%}
-.mrow .bar i{position:absolute;inset:0 auto 0 0;border-radius:4px}
-.mrow .v{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
-.mrow .pc{text-align:right;color:var(--text2);font-variant-numeric:tabular-nums;font-weight:400}
-.mrow .pc.over{color:var(--neg);font-weight:600}
 .colh th{font-size:11px;font-weight:500;color:var(--text2);text-align:right;background:var(--card)}
 .colh th:first-child{text-align:left}
 tr.bk td{font-weight:600;font-size:13px;text-transform:none;letter-spacing:0;background:var(--hover)}
@@ -325,7 +318,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 .ctree .c input{min-width:0}
 .nav{padding:0 10px}
 .msum b+span{grid-column:1}
-.mrow .dot{display:none}
 .bud:hover{padding:1px 4px}
 .bud:focus{padding:1px 4px}
 .prow .pbar{order:9;grid-column:1/-1}
@@ -372,8 +364,22 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 .pcell{display:flex;flex-flow:row-reverse wrap;align-content:flex-start;justify-content:space-between;column-gap:6px;height:22px;overflow:hidden}
 .pcell>*{line-height:22px;white-space:nowrap}
 .pcell .bud{flex:1 0 auto;width:0;min-width:0;height:22px}
+/* Its heading moves to a second line instead, so the % always has one. Very narrow columns show neither. */
+.phead{container-type:inline-size}
+.phead>div{display:flex;flex-flow:row-reverse wrap;justify-content:space-between;column-gap:6px;line-height:15px;white-space:nowrap}
+.phead span:last-child{margin-right:auto}
+@container (max-width:72px){.phead span:last-child{display:none}}
 .shr{font-size:11px;font-weight:500;color:var(--text2)}
 .pcell:focus-within .shr{display:none}
-.plp{display:flex;flex-wrap:wrap;height:16px;line-height:16px;overflow:hidden;white-space:nowrap;font-size:11px;color:var(--text2)}
-.plp::before{content:'';width:0;height:16px}
-.shr.over,.plp.over{color:var(--neg)}
+.shr.over{color:var(--neg)}
+
+/* Month box: limit, planned (light) and spent (solid) for Needs, Wants and Investment */
+.mr2{font-size:12px}
+.mr2>div{display:flex;justify-content:space-between;gap:4px;white-space:nowrap}
+.mr2 b{font-weight:500;color:var(--text)}
+.mr2 span{color:var(--text2);font-variant-numeric:tabular-nums}
+.mr2 .bar{height:6px;background:var(--border);border-radius:4px;position:relative;overflow:hidden;margin:5px 0}
+.mr2 .bar i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.mr2 .bar .pl{opacity:.35}
+.mr2 .am{font-size:11.5px;flex-wrap:wrap}
+.mr2 .over,.mr2 .over b{color:var(--neg)}

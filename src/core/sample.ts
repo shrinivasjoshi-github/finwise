@@ -10,10 +10,10 @@ export async function createSampleBudget(SQL: SqlJsStatic, fs: FileStore, setup?
   const R = (n: number) => Math.round(n * 100);
   const cat = (n: string) => s.categories.find((c) => c.name === n)!.id;
   const y0 = today.getFullYear() - 1;
-  s.setPlan({ year: y0, monthly: R(90000), NEEDS: 50, WANTS: 25, INVESTMENT: 25 });
+  s.setPlan({ year: y0, monthly: R(100000), NEEDS: 50, WANTS: 20, INVESTMENT: 30 });
   s.setPlan({ year: y0 + 1, monthly: R(100000), NEEDS: 50, WANTS: 20, INVESTMENT: 30 });
   const plan: Record<string, number> = {
-    Rent: 25000, Electricity: 2500, 'Household help': 4000, Groceries: 9000, 'Vegetables & fruits': 3000, Milk: 1800, Fuel: 4000,
+    Rent: 18000, Electricity: 2500, 'Household help': 4000, Groceries: 9000, 'Vegetables & fruits': 3000, Milk: 1800, Fuel: 4000,
     'Cab / public transport': 1500, 'Health insurance': 2000, 'Internet + mobile': 1200, 'OTT / apps': 600, 'Eating out': 6000,
     'Shopping & clothing': 5000, Entertainment: 2500, 'Vacation fund': 5000, 'MF SIP': 15000, PPF: 12500, 'Emergency fund': 2500,
   };
@@ -47,7 +47,7 @@ export async function createSampleBudget(SQL: SqlJsStatic, fs: FileStore, setup?
       const lim = cur ? today.getDate() : 28;
       const add = (d: number, t: Omit<(typeof tx)[number], 'date'>) => d <= lim && tx.push({ ...t, date: day(y, m, d), cleared: !cur });
       add(1, { accountId: bank.id, amount: R(y === y0 ? 135000 : 150000), payee: 'Employer', categoryId: cat('Salary') });
-      add(5, { accountId: bank.id, amount: -R(25000), payee: 'Landlord', categoryId: cat('Rent') });
+      add(5, { accountId: bank.id, amount: -R(18000), payee: 'Landlord', categoryId: cat('Rent') });
       add(12, { accountId: bank.id, amount: -vary(2500, 0.4), payee: 'Electricity board', categoryId: cat('Electricity') });
       add(2, { accountId: cash.id, amount: -R(4000), payee: 'Household help', categoryId: cat('Household help') });
       add(3, { accountId: bank.id, amount: -R(1800), payee: 'Milk vendor', categoryId: cat('Milk') });

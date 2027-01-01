@@ -175,17 +175,22 @@ export function BudgetPage() {
                           </div>
                           <div className="mini">
                             {stats.map((s) => {
-                              const pct = s.target ? (s.spent / s.target) * 100 : 0;
-                              const over = s.spent > s.target && s.bucket !== 'INVESTMENT';
                               // Same amount as the Needs / Wants / Investment row below, so the two always agree.
-                              const share = planShare(store, y, sum(groupsBy(s.bucket).flatMap(catsOf), mk, 'budgeted'), s.bucket);
+                              const pl = sum(groupsBy(s.bucket).flatMap(catsOf), mk, 'budgeted');
+                              const inv = s.bucket === 'INVESTMENT'; // investing more than planned is fine
+                              const over = (v: number) => s.target > 0 && v > s.target && !inv;
+                              const width = (v: number) => (s.target > 0 ? Math.max(0, Math.min(100, (v / s.target) * 100)) : 0) + '%';
                               return (
-                                <div key={s.bucket} className="mrow" title={`Spent ${f.money(s.spent)} of ${f.money(s.target)} planned`}>
-                                  <span><i className="dot" style={{ background: COLOR_VAR[s.bucket] }} /> {BUCKET_LABEL[s.bucket]}</span>
-                                  <span className={'plp' + (share?.over ? ' over' : '')}>{share && `${share.label} ${tracking ? 'planned' : 'budgeted'}`}</span>
-                                  <div className="bar"><i style={{ width: Math.min(100, pct) + '%', background: over ? 'var(--neg)' : COLOR_VAR[s.bucket] }} /></div>
-                                  <span className="v">{f.short(s.spent)} <span className="faint">/ {f.short(s.target)}</span></span>
-                                  <span className={'pc' + (over ? ' over' : '')}>{Math.round(pct)}%</span>
+                                <div key={s.bucket} className="mr2">
+                                  <div><b>{BUCKET_LABEL[s.bucket]}</b>{s.target > 0 && <span title={`${store.planFor(y)[s.bucket]}% of the ${f.money(store.planFor(y).monthly)} monthly plan`}>{inv ? 'Target' : 'Limit'} {f.money(s.target)} ({store.planFor(y)[s.bucket]}%)</span>}</div>
+                                  <div className="bar" title={`Light: ${tracking ? 'planned' : 'budgeted'}. Solid: ${inv ? 'invested' : 'spent'}. Full bar: your ${inv ? 'target' : 'limit'}.`}>
+                                    <i className="pl" style={{ width: width(pl), background: COLOR_VAR[s.bucket] }} />
+                                    <i style={{ width: width(s.spent), background: over(s.spent) ? 'var(--neg)' : COLOR_VAR[s.bucket] }} />
+                                  </div>
+                                  <div className="am">
+                                    <span className={over(pl) ? 'over' : ''}>{tracking ? 'Planned' : 'Budgeted'} <b>{f.money(pl)}</b></span>
+                                    <span className={over(s.spent) ? 'over' : ''}>{inv ? 'Invested' : 'Spent'} <b>{f.money(s.spent)}</b></span>
+                                  </div>
                                 </div>
                               );
                             })}
@@ -200,7 +205,7 @@ export function BudgetPage() {
             <tr className="colh">
               <th>Category</th>
               {months.map((m) => [
-                <th key={m + 'b'} className="mstart">{tracking ? 'Planned' : 'Budgeted'}</th>,
+                <th key={m + 'b'} className="mstart"><div className="phead"><div><span>{tracking ? 'Planned' : 'Budgeted'}</span><span title="Share of your whole monthly plan">% of plan</span></div></div></th>,
                 <th key={m + 's'}>Spent</th>,
                 <th key={m + 'r'}>{tracking ? 'Remaining' : 'Balance'}</th>,
               ])}

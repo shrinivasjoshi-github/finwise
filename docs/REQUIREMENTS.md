@@ -363,7 +363,7 @@ This is the part from your old tool that Actual does not have. It sits **on top 
 | NWI-16 | Investment **above target is shown as positive** (green "extra invested"), while Needs/Wants above target are red. | P0 |
 | NWI-17 | Bucket filter pills (All / Needs / Wants / Investment) on Budget, Transactions and report widgets, with a count and total. | P0 |
 | NWI-18 | With 3 months shown, the bucket summary (Target / Assigned / Spent) sits at the top of **each month column**. | P0 |
-| NWI-20 | **Planned %**: each planned amount (bucket, group, category) shows its share of that year's monthly plan, and the month box shows the same figure for Needs, Wants and Investment. Needs and Wants turn red above their limit. Left out when nothing is planned or there is no room. | P1 |
+| NWI-20 | **Planned %**: each planned amount (bucket, group, category) shows its share of that year's whole monthly plan, under the heading **% of plan**. Needs and Wants turn red above their limit. The month box shows Limit (Target for Investment), Planned and Spent as amounts, with the limit as the only %, so percentages with different meanings never sit side by side. Left out when nothing is planned or there is no room. | P1 |
 
 ---
 
