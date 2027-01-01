@@ -290,6 +290,7 @@ Values taken from Actual's public source (`palette.ts`, `colors.ts`, `styles.ts`
 | UX-12 | **Welcome page** states where data is kept (this browser; the user's own Google Drive only after signing in; never sent to the developer) with a link to the privacy policy. | P0 |
 | UX-13 | **Sample budget** shows a banner saying its numbers are made up, with a button to start a real budget. | P0 |
 | UX-14 | **Row spacing**: Comfortable (default) or Compact, in Settings → Display. | P1 |
+| UX-15 | Side menu header: large Finwise logo and name, then a separator line, then the budget name and menu. Separator lines stay visible at every window height. | P1 |
 
 ### 3.11 Settings (Actual-style page)
 Opened from **⚙ Settings** at the bottom of the sidebar (and the budget-name menu, as in Actual). Layout copies **Actual's Settings page** (your screenshot): page title "Settings", a **list of sections on the left** (icon + name, the selected one highlighted in the accent colour), and on the right the section's title followed by **cards**. Each card is a group of rows: label, one line of explanation, control on the right (dropdown, checkbox, button).

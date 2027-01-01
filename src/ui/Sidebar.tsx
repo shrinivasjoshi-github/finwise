@@ -58,7 +58,8 @@ export function Sidebar() {
 
   return (
     <aside className="side">
-      <div className="brand"><img src={logo} width={26} height={26} alt="" /><span>Fin<b>wise</b></span></div>
+      <div className="brand"><img src={logo} width={36} height={36} alt="" /><span>Fin<b>wise</b></span></div>
+      <div className="sdiv" />
       <div className="bname" onClick={closeBudget} title="Switch budget">{store.settings.name} ▾</div>
       <nav className="nav">
         <a className={page.name === 'budget' ? 'on' : ''} onClick={() => go({ name: 'budget' })}>{Icon.budget}Budget</a>

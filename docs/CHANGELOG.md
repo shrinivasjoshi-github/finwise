@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.4 — Bigger Finwise name
+
+- The Finwise logo and name in the side menu are bigger, with a separator line below
+- **Fixed:** separator lines in the side menu disappeared in short windows
+
 ## 0.5.3 — Delete an account
 
 - **Delete account** is in Edit account, next to Close account, for both active and closed accounts
