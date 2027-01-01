@@ -452,6 +452,58 @@ export class BudgetStore {
     this.updateAccount(id, { opening });
   }
 
+  /** Entries the user would see in an account, in every loaded year (a split counts once). */
+  entryCount(id: string): number {
+    return this.allLoadedTx().filter((t) => t.accountId === id && !t.parentId).length;
+  }
+
+  /** Deleting an account changes every year from its first money on, so none of those may be locked. */
+  assertCanDelete(id: string) {
+    const a = this.account(id);
+    const years = this.allLoadedTx().filter((t) => t.accountId === id).map((t) => yearOf(t.date));
+    if (a.opening) years.push(yearOf(a.openingDate));
+    const from = Math.min(...years);
+    for (const l of [...this.settings.lockedYears].sort()) if (l >= from) this.assertUnlocked(l);
+  }
+
+  /**
+   * Delete an account with its entries and opening balance. The other side of its transfers stays as a plain entry, so no
+   * other account's balance changes. Call loadAllYears() first, take a backup, and wrap in act().
+   */
+  deleteAccount(id: string) {
+    this.assertCanDelete(id);
+    const a = this.account(id);
+    const first = Math.min(...this.yearsOnDisk, ...this.tx.keys());
+    const all = new Map(this.allLoadedTx().map((t) => [t.id, t]));
+    for (const [y, list] of this.tx) {
+      const mine = list.filter((t) => t.accountId === id);
+      if (!mine.length) continue;
+      for (const t of mine) {
+        const other = t.transferId ? all.get(t.transferId) : undefined;
+        if (!other) continue;
+        other.transferId = null;
+        // Between two everyday accounts a transfer has no category. It still has to count in To Budget, as an adjustment.
+        if (!a.offBudget && !this.account(other.accountId).offBudget && !other.categoryId) other.categoryId = ADJUSTMENT;
+        this.markYear(yearOf(other.date));
+      }
+      this.tx.set(y, list.filter((t) => t.accountId !== id));
+      this.markYear(y);
+    }
+    const stored = this.openings.get(first);
+    if (stored) {
+      if (!a.offBudget) stored.toBudget -= stored.accounts[id] ?? 0;
+      delete stored.accounts[id];
+    }
+    this.accounts = this.accounts.filter((x) => x.id !== id);
+    if (a.primary) {
+      const next = this.accounts.find((x) => !x.closed && !x.offBudget);
+      if (next) next.primary = true;
+    }
+    this.markMain();
+    this.recomputeOpeningsFrom(0);
+    this.emit();
+  }
+
   account(id: string): Account {
     const a = this.accounts.find((x) => x.id === id);
     if (!a) throw new Error('Unknown account');

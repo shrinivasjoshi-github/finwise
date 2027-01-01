@@ -305,6 +305,7 @@ kbd{font:11px var(--font);border:1px solid var(--line);border-bottom-width:2px;b
 .dzc select{padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--input)}
 .dzc .ck{display:flex;gap:6px;align-items:center}
 .dzc .del{margin-left:auto;color:var(--neg);border-color:var(--neg)}
+.mfoot .del{color:var(--neg);border-color:var(--neg)}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.dgo{background:var(--neg);border-color:var(--neg);color:var(--card)}
 .dzd ul{margin:0 0 10px;padding-left:18px;line-height:1.6}

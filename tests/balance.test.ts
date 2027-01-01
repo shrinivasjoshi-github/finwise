@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import initSqlJs, { SqlJsStatic } from 'sql.js';
 import { MemoryFileStore } from '../src/core/files';
 import { BudgetStore } from '../src/core/store';
-import { attachEngine, clearBalance, closedWithMoney, computeYear, currentBalances, monthMoney, netWorthSeries, periodSummary, totals } from '../src/core/budget';
+import { attachEngine, clearBalance, closedWithMoney, computeYear, currentBalances, monthMoney, netWorthSeries, periodSummary, removeAccount, totals } from '../src/core/budget';
 
 let SQL: SqlJsStatic;
 beforeAll(async () => { SQL = await initSqlJs(); });
@@ -188,5 +188,88 @@ describe('accounts dated in an earlier year', () => {
     const r = await reopen(fs, s);
     agree(r, 1500);
     expect(r.settings.calc).toBe(3);
+  });
+});
+
+describe('deleting an account', () => {
+  const id = (s: BudgetStore, n: string) => s.categories.find((c) => c.name === n)!.id;
+  /** Salary account with transfers to Cash (everyday) and PPF (long-term, counted as invested), and a split. */
+  const full = async () => {
+    const b = await budget();
+    const { s, old, ppf } = b;
+    await s.loadAllYears();
+    const cash = s.addAccount({ name: 'Cash', opening: 50, openingDate: '2026-05-01' }).id;
+    s.addTransfer({ from: old, to: cash, date: '2026-06-01', amount: 200 });
+    s.addTransfer({ from: old, to: ppf, date: '2027-01-02', amount: 100, categoryId: id(s, 'PPF') });
+    s.addSplit({ accountId: old, date: '2027-01-03', payee: 'Shop', parts: [{ categoryId: id(s, 'Milk'), amount: -10 }, { categoryId: id(s, 'Groceries'), amount: -20 }] });
+    return { ...b, cash };
+  };
+  const tidy = (s: BudgetStore, gone: string) => {
+    const ids = new Set(s.allLoadedTx().map((t) => t.id));
+    for (const t of s.allLoadedTx()) {
+      expect(t.accountId).not.toBe(gone);
+      if (t.transferId) expect(ids.has(t.transferId)).toBe(true);
+      if (t.parentId) expect(ids.has(t.parentId)).toBe(true);
+    }
+  };
+
+  it('removes its entries in every year, keeps other balances, survives saving and can be undone', async () => {
+    const { fs, s, old, ppf, cash } = await full();
+    const before = { bal: currentBalances(s), n: s.allLoadedTx().length, tb: toBudget(s) };
+    expect(s.entryCount(old)).toBe(4);
+    s.act(() => removeAccount(s, old));
+    const check = (x: BudgetStore) => {
+      tidy(x, old);
+      expect(x.accounts.map((a) => a.id).sort()).toEqual([ppf, cash].sort());
+      expect(currentBalances(x)).toEqual({ [ppf]: before.bal[ppf], [cash]: before.bal[cash] });
+      expect(x.account(cash).primary).toBe(true);
+      agree(x, 250);
+    };
+    check(s);
+    const r = await reopen(fs, s);
+    await r.loadAllYears();
+    check(r);
+    s.undo();
+    expect(s.allLoadedTx().length).toBe(before.n);
+    expect(currentBalances(s)).toEqual(before.bal);
+    expect(toBudget(s)).toBe(before.tb);
+  });
+
+  it('moves the balance first when asked, so the total stays the same', async () => {
+    const { s, old, cash } = await full();
+    const was = totals(s);
+    removeAccount(s, old, { to: cash, date: '2027-01-04' });
+    tidy(s, old);
+    expect(totals(s)).toEqual(was);
+    agree(s, was.available);
+  });
+
+  it('a closed account whose balance was moved can go without changing anything else', async () => {
+    const { s, old, cash } = await full();
+    clearBalance(s, old, { how: 'move', date: '2027-01-04', to: cash, close: true });
+    const was = totals(s);
+    removeAccount(s, old);
+    expect(totals(s)).toEqual(was);
+    agree(s, was.available);
+  });
+
+  it('deleting a long-term account keeps the money that left the bank as invested', async () => {
+    const { s, ppf } = await full();
+    const was = { a: totals(s).available, inv: computeYear(s, 2027).months[0].cats[id(s, 'PPF')].spent };
+    removeAccount(s, ppf);
+    agree(s, was.a);
+    expect(totals(s).longTerm).toBe(0);
+    expect(computeYear(s, 2027).months[0].cats[id(s, 'PPF')].spent).toBe(was.inv);
+  });
+
+  it('refuses when it would change a locked year, and then changes nothing', async () => {
+    const { s, old, cash } = await full();
+    s.updateSettings({ lockedYears: [2026] });
+    const was = { bal: currentBalances(s), n: s.allLoadedTx().length };
+    expect(() => removeAccount(s, old, { to: cash, date: '2027-01-04' })).toThrow('2026 is locked');
+    expect({ bal: currentBalances(s), n: s.allLoadedTx().length }).toEqual(was);
+    const fresh = s.addAccount({ name: 'Wallet', opening: 10, openingDate: '2027-01-01' });
+    removeAccount(s, fresh.id);
+    expect(s.accounts.some((a) => a.id === fresh.id)).toBe(false);
   });
 });

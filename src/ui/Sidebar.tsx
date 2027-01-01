@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp, useFmt, useStore, useAct } from './ctx';
-import { ClearHow, clearBalance, currentBalances, totals } from '../core/budget';
+import { ClearHow, clearBalance, currentBalances, removeAccount, totals } from '../core/budget';
 import { Account, ACCOUNT_TYPES, OFF_BUDGET_TYPES, todayISO } from '../core/types';
 import { ContextMenu, Icon, Modal } from './components';
 import { usePrefs, setPrefs } from './prefs';
 import { platform, data, useData } from '../platform/platform';
 import { exportFull } from '../core/archive';
+import { manualBackup } from '../core/backup';
 import logo from '../../assets/logo.svg';
 
 export const REPO_URL = 'https://github.com/shrinivasjoshi-github/finwise';
@@ -163,6 +164,75 @@ export function ClearBalanceModal({ account, mode, onClose }: { account: Account
   );
 }
 
+/** Delete an account. Suggests closing it instead, because deleting also removes its past entries from the budget and Reports. */
+function DeleteAccountModal({ account, onCloseInstead, onClose }: { account: Account; onCloseInstead(): void; onClose(): void }) {
+  const store = useStore();
+  const { toast, page, go } = useApp();
+  const f = useFmt();
+  const bal = currentBalances(store)[account.id] ?? 0;
+  const others = store.accounts.filter((a) => !a.closed && a.id !== account.id);
+  const [how, setHow] = useState<'move' | 'remove'>(others.length ? 'move' : 'remove');
+  const [to, setTo] = useState((others.find((a) => a.primary) ?? others[0])?.id ?? '');
+  const [date, setDate] = useState(todayISO());
+  const [count, setCount] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const moving = bal !== 0 && how === 'move';
+
+  useEffect(() => {
+    let live = true;
+    store.loadAllYears().then(() => live && setCount(store.entryCount(account.id)), (e) => live && setErr((e as Error).message));
+    return () => { live = false; };
+  }, [store, account.id]);
+
+  const remove = async () => {
+    if (moving && !date) return setErr('Choose a date');
+    setBusy(true);
+    setErr('');
+    try {
+      await store.loadAllYears();
+      store.assertCanDelete(account.id);
+      await manualBackup(store);
+      store.act(() => removeAccount(store, account.id, moving ? { to, date } : undefined));
+      if (page.name === 'account' && page.id === account.id) go({ name: 'budget' });
+      toast('Account deleted. A backup was made first.', { undo: true });
+      onClose();
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title={`Delete ${account.name}?`} onClose={onClose} footer={<>
+      <button className="btn del" style={{ marginRight: 'auto' }} disabled={busy || count === null} onClick={() => void remove()}>Delete account</button>
+      <button className="btn" onClick={onClose}>Cancel</button>
+      {!account.closed && <button className="btn primary" disabled={busy} onClick={onCloseInstead}>Close account instead</button>}
+    </>}>
+      <div className="note" style={{ marginTop: 0 }}>{account.closed
+        ? <><b>You can also leave it closed.</b> It is out of your way there, and its past entries stay in your budget and Reports.</>
+        : <><b>Closing is usually better.</b> It hides the account but keeps its past entries in your budget and Reports.</>}</div>
+      <p>Deleting removes the account{count === null ? ' and its entries' : count ? <> and its <b>{count} {count === 1 ? 'entry' : 'entries'}</b></> : ', which has no entries'}.{count !== 0 && ' Its past income, spending and balances will disappear from your budget and Reports. Other accounts keep theirs.'}</p>
+      {bal !== 0 && (
+        <>
+          <p>This account still has <b>{f.money(bal)}</b>. What should happen to it?</p>
+          <div className="choice" style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
+            <label className={others.length ? '' : 'faint'}><input type="radio" name="del" checked={how === 'move'} disabled={!others.length} onChange={() => setHow('move')} /><b>Move to another account</b><small>{others.length ? 'The other account’s balance changes by this amount.' : 'You have no other open account.'}</small></label>
+            <label><input type="radio" name="del" checked={how === 'remove'} onChange={() => setHow('remove')} /><b>Remove it too</b><small>The balance goes with the account.{account.closed ? '' : ` ${account.offBudget ? 'Total net worth' : 'Available balance'} goes ${bal > 0 ? 'down' : 'up'} by ${f.money(Math.abs(bal))}.`}</small></label>
+          </div>
+          {moving && (
+            <div className="two">
+              <div className="f"><label>{bal > 0 ? 'Move to' : 'Pay from'}</label><select value={to} onChange={(e) => setTo(e.target.value)}>{others.map((a) => <option key={a.id} value={a.id}>{a.name}{a.offBudget ? ' (long-term)' : ''}</option>)}</select></div>
+              <div className="f"><label>Date</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+            </div>
+          )}
+        </>
+      )}
+      <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>A backup is made first. You can also undo this until you close Finwise.</p>
+      {err && <div className="err" role="alert">{err}</div>}
+    </Modal>
+  );
+}
+
 export function AccountModal({ account, onClose }: { account: Account | null; onClose(): void }) {
   const store = useStore();
   const { go, toast } = useApp();
@@ -178,6 +248,7 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
   const [notes, setNotes] = useState(account?.notes ?? '');
   const [err, setErr] = useState('');
   const [clearing, setClearing] = useState<'zero' | 'close' | 'fix' | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const bal = account ? currentBalances(store)[account.id] ?? 0 : 0;
   const isLoan = /loan|credit/i.test(type);
 
@@ -200,18 +271,25 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
     }
   };
 
+  const toggleClosed = () => {
+    if (!account) return;
+    if (!account.closed && bal) return setClearing('close');
+    store.loadAllYears().then(() => {
+      act(() => store.updateAccount(account.id, { closed: !account.closed }), account.closed ? 'Account reopened' : 'Account closed');
+      onClose();
+    }, (e) => setErr((e as Error).message));
+  };
+
   if (account && clearing) return <ClearBalanceModal account={account} mode={clearing} onClose={onClose} />;
+  if (account && deleting) return <DeleteAccountModal account={account} onClose={onClose} onCloseInstead={() => { setDeleting(false); toggleClosed(); }} />;
   return (
     <Modal title={account ? 'Edit account' : 'Add account'} onClose={onClose} footer={
       <>
         {account && (
-          <button className="btn bare" style={{ marginRight: 'auto', color: 'var(--neg)' }} onClick={() => {
-            if (!account.closed && bal) return setClearing('close');
-            store.loadAllYears().then(() => {
-              act(() => store.updateAccount(account.id, { closed: !account.closed }), account.closed ? 'Account reopened' : 'Account closed');
-              onClose();
-            }, (e) => setErr((e as Error).message));
-          }}>{account.closed ? 'Reopen account' : 'Close account'}</button>
+          <div style={{ marginRight: 'auto', display: 'flex' }}>
+            <button className="btn bare" onClick={toggleClosed}>{account.closed ? 'Reopen account' : 'Close account'}</button>
+            <button className="btn bare" style={{ color: 'var(--neg)' }} onClick={() => setDeleting(true)}>Delete account…</button>
+          </div>
         )}
         <button className="btn" onClick={onClose}>Cancel</button>
         <button className="btn primary" onClick={save}>{account ? 'Save' : 'Add account'}</button>

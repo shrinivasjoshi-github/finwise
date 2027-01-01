@@ -1,4 +1,4 @@
-# Requirements (v0.16)
+# Requirements (v0.17)
 
 > This is Finwise's planning document. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](CHANGELOG.md).
 > App name: **Finwise** (financial + wisdom). The display name can change later, see REPO-6.
@@ -7,6 +7,8 @@
 It combines:
 - **Actual Budget's** capabilities (envelope budgeting, accounts, rules, schedules, reports, imports), and
 - the core logic of the author's earlier personal finance spreadsheet tool: a monthly budget split into **Needs / Wants / Investment** percentages, with category-level planned vs. actual, recurring tracking and analysis tabs.
+
+**What changed in v0.17**: accounts can be deleted, active or closed (ACC-11e to ACC-11g).
 
 **What changed in v0.16**: side menu totals Available balance + Long-term accounts = Total net worth (ACC-5c); "on budget / off budget" are shown as Everyday / Long-term accounts; month box for Tracking budgets (NWI-19); opening balances are not income (NWI-19a). Older text below still says on-budget and off-budget.
 
@@ -125,6 +127,9 @@ Priority key: **P0** = first release (v0.1) · **P1** = next · **P2** = later �
 | ACC-11b | **Set balance to zero** in Edit account, with the same three choices. Undoable. | P0 |
 | ACC-11c | An account closed with money before 0.5.0 is left out of net worth and shown in the Alerts widget and on that account's page with a **Fix this** link. Nothing is changed without the user choosing. | P0 |
 | ACC-11d | Force is refused when it would change a locked year. | P0 |
+| ACC-11e | **Delete an account**, active or closed, from Edit account. The dialog suggests closing instead, says how many entries will go, and allows both. | P0 |
+| ACC-11f | Deleting an account that has money asks: **Move** it to another account or **Remove it too**. Adjust and force are not offered, because the entry or opening balance they change is deleted with the account. | P0 |
+| ACC-11g | Deleting never changes another account's balance: the other side of its transfers stays as a plain entry (an investment category is kept). A backup is made first, it can be undone, and it is refused when it would change a locked year. | P0 |
 | ACC-12 | Renaming an account updates everywhere automatically (old tool §7.29). Built in because transactions link to account IDs, not names. | P0 |
 
 ### 3.3 Transactions

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.3 — Delete an account
+
+- **Delete account** is in Edit account, next to Close account, for both active and closed accounts
+- Finwise suggests closing first, because deleting also removes the account's past entries from your budget and Reports
+- If the account still has money, you choose: move it to another account or remove it too
+- Other accounts keep their balances: the other side of a transfer stays as a normal entry
+- A backup is made first, and you can undo until you close Finwise
+
 ## 0.5.2 — Clearer balances and month box
 
 - **Side menu:** three lines that add up: **Available balance** (bank, cash, cards) + **Long-term accounts** (PF, PPF, FD, funds, loans) = **Total net worth**. They replace Current balance and the With / Without off-budget switch

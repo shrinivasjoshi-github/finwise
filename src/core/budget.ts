@@ -238,6 +238,13 @@ export function clearBalance(store: BudgetStore, id: string, opts: ClearHow & { 
   if (opts.close) store.updateAccount(id, { closed: true });
 }
 
+/** Delete an account, first moving its balance to another account if asked. Call store.loadAllYears() first and wrap in act(). */
+export function removeAccount(store: BudgetStore, id: string, move?: { to: string; date: string }) {
+  store.assertCanDelete(id); // before anything changes
+  if (move) clearBalance(store, id, { how: 'move', ...move });
+  store.deleteAccount(id);
+}
+
 /** Month-end net worth for each month of a loaded year. */
 export function netWorthSeries(store: BudgetStore, year: number, withOffBudget: boolean): number[] {
   const out: number[] = [];
