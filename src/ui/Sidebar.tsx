@@ -14,7 +14,6 @@ export function Sidebar() {
   const store = useStore();
   const { page, go, closeBudget } = useApp();
   const f = useFmt();
-  const prefs = usePrefs();
   const [modal, setModal] = useState<Account | 'new' | null>(null);
   const [help, setHelp] = useState<{ x: number; y: number } | null>(null);
   // Only say "Saving…" if a save takes noticeably long; a flicker on every keystroke is distracting.
@@ -67,10 +66,15 @@ export function Sidebar() {
         <a className={page.name === 'settings' ? 'on' : ''} onClick={() => go({ name: 'settings' })}>{Icon.settings}Settings</a>
       </nav>
       <div className="sdiv" />
-      <div className="agrp ul"><span>Current balance</span><span>{f.money(t.currentBalance)}</span></div>
-      <div className="agrp" style={{ fontWeight: 500, fontSize: 12 }}><span>On budget</span><span>{f.money(t.onBudget)}</span></div>
+      <div className="tots">
+        <div title="Accounts you spend from: bank, cash, cards"><span>Available balance</span><b>{f.money(t.available)}</b></div>
+        <div title="PF, PPF, funds, deposits and loans"><span>Long-term accounts</span><b>{f.money(t.longTerm)}</b></div>
+        <div className="sum" title="Available balance + long-term accounts"><span>Total net worth</span><b>{f.money(t.netWorth)}</b></div>
+      </div>
+      <div className="sdiv" />
+      {on.length > 0 && <div className="agrp"><span>Everyday accounts</span></div>}
       {on.map(acctRow)}
-      <div className="agrp" style={{ fontWeight: 500, fontSize: 12, marginTop: 6 }}><span>Off budget</span><span>{f.money(t.offBudget)}</span></div>
+      {off.length > 0 && <div className="agrp" style={{ marginTop: 6 }}><span>Long-term accounts</span></div>}
       {off.map(acctRow)}
       {closed.length > 0 && (
         <>
@@ -80,12 +84,6 @@ export function Sidebar() {
           {showClosed && closed.map(acctRow)}
         </>
       )}
-      <div className="sdiv" />
-      <div className="agrp"><span>Net worth</span><span>{f.money(prefs.nwWithOff ? t.netWorthWith : t.netWorthWithout)}</span></div>
-      <div className="nwtoggle">
-        <button className={!prefs.nwWithOff ? 'on' : ''} onClick={() => setPrefs({ nwWithOff: false })}>Without off-budget</button>
-        <button className={prefs.nwWithOff ? 'on' : ''} onClick={() => setPrefs({ nwWithOff: true })}>With</button>
-      </div>
       <button className="sbtn" onClick={() => setModal('new')}>+ Add account</button>
       <DataStatus />
       <div className="sfoot">
@@ -120,7 +118,8 @@ export function ClearBalanceModal({ account, mode, onClose }: { account: Account
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const zero = f.money(0);
-  const budgetNote = account.offBudget ? '' : ` To Budget goes ${bal > 0 ? 'down' : 'up'} by ${f.money(Math.abs(bal))}.`;
+  const envelope = store.settings.budgetType === 'envelope';
+  const budgetNote = account.offBudget || !envelope ? '' : ` To Budget goes ${bal > 0 ? 'down' : 'up'} by ${f.money(Math.abs(bal))}.`;
   const crosses = others.find((a) => a.id === to)?.offBudget !== account.offBudget;
 
   const go = async () => {
@@ -153,11 +152,11 @@ export function ClearBalanceModal({ account, mode, onClose }: { account: Account
       </div>
       {how !== 'force' && (
         <div className="two">
-          {how === 'move' && <div className="f"><label>{bal > 0 ? 'Move to' : 'Pay from'}</label><select value={to} onChange={(e) => setTo(e.target.value)}>{others.map((a) => <option key={a.id} value={a.id}>{a.name}{a.offBudget ? ' (off budget)' : ''}</option>)}</select></div>}
+          {how === 'move' && <div className="f"><label>{bal > 0 ? 'Move to' : 'Pay from'}</label><select value={to} onChange={(e) => setTo(e.target.value)}>{others.map((a) => <option key={a.id} value={a.id}>{a.name}{a.offBudget ? ' (long-term)' : ''}</option>)}</select></div>}
           <div className="f"><label>Date</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         </div>
       )}
-      {how === 'move' && crosses && <div className="note">One account is on budget and the other is not, so To Budget changes by {f.money(Math.abs(bal))}.</div>}
+      {how === 'move' && crosses && <div className="note">This moves money between everyday and long-term accounts, so Available balance changes by {f.money(Math.abs(bal))}.</div>}
       <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Your other entries stay. You can undo this until you close Finwise.</p>
       {err && <div className="err" role="alert">{err}</div>}
     </Modal>
@@ -176,7 +175,6 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
   const [opening, setOpening] = useState(account ? f.input(account.opening) : '');
   const [date, setDate] = useState(account?.openingDate ?? todayISO());
   const [primary, setPrimary] = useState(account?.primary ?? false);
-  const [include, setInclude] = useState(account?.includeInTotal ?? true);
   const [notes, setNotes] = useState(account?.notes ?? '');
   const [err, setErr] = useState('');
   const [clearing, setClearing] = useState<'zero' | 'close' | 'fix' | null>(null);
@@ -186,7 +184,7 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
   const save = async () => {
     const op = opening.trim() ? f.parse(opening) : 0;
     if (op === null) return setErr('Opening balance is not a number');
-    const data = { name, type, offBudget: off, opening: op, openingDate: date, primary, includeInTotal: include, notes };
+    const data = { name, type, offBudget: off, opening: op, openingDate: date, primary, notes };
     try {
       // A change to an opening balance runs through every later year.
       if (op || account?.opening) await store.loadAllYears();
@@ -209,8 +207,10 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
         {account && (
           <button className="btn bare" style={{ marginRight: 'auto', color: 'var(--neg)' }} onClick={() => {
             if (!account.closed && bal) return setClearing('close');
-            act(() => store.updateAccount(account.id, { closed: !account.closed }), account.closed ? 'Account reopened' : 'Account closed');
-            onClose();
+            store.loadAllYears().then(() => {
+              act(() => store.updateAccount(account.id, { closed: !account.closed }), account.closed ? 'Account reopened' : 'Account closed');
+              onClose();
+            }, (e) => setErr((e as Error).message));
           }}>{account.closed ? 'Reopen account' : 'Close account'}</button>
         )}
         <button className="btn" onClick={onClose}>Cancel</button>
@@ -227,10 +227,10 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
         </div>
       </div>
       <div className="choice two" style={{ marginBottom: 12 }}>
-        <label><input type="radio" checked={!off} onChange={() => { setOff(false); setTouchedOff(true); }} /><b>On budget</b><small>Money you spend from: bank, cash, cards. Counts in Current balance and To Budget.</small></label>
-        <label><input type="radio" checked={off} onChange={() => { setOff(true); setTouchedOff(true); }} /><b>Off budget</b><small>Long-term money you track: PPF, EPF, funds, loans. Counts in Net worth only.</small></label>
+        <label><input type="radio" checked={!off} onChange={() => { setOff(false); setTouchedOff(true); }} /><b>Everyday account</b><small>Money you spend from: bank, cash, cards. Counts in Available balance and in your budget.</small></label>
+        <label><input type="radio" checked={off} onChange={() => { setOff(true); setTouchedOff(true); }} /><b>Long-term account</b><small>Money you track: PF, PPF, FD, funds, loans. Counts in Total net worth only.</small></label>
       </div>
-      {account && off !== account.offBudget && <div className="note">Changing this recalculates To Budget and balances for every month this account has activity. You can undo it.</div>}
+      {account && off !== account.offBudget && <div className="note">Changing this recalculates your budget and balances for every month this account has activity. You can undo it.</div>}
       <div className="two">
         <div className="f"><label>{isLoan ? 'Opening balance (owed amount as negative)' : 'Opening balance'}</label><input value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0" /></div>
         <div className="f"><label>As of date</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
@@ -245,12 +245,6 @@ export function AccountModal({ account, onClose }: { account: Account | null; on
         <div className="lab"><b>Primary account</b><span>Shown first and used as the default for new transactions.</span></div>
         <input type="checkbox" checked={primary} onChange={(e) => setPrimary(e.target.checked)} />
       </div>
-      {!off && (
-        <div className="srow" style={{ padding: '6px 0', borderBottom: 'none' }}>
-          <div className="lab"><b>Include in Current balance</b><span>Turn off for e.g. a cash float you don't want in the total.</span></div>
-          <input type="checkbox" checked={include} onChange={(e) => setInclude(e.target.checked)} />
-        </div>
-      )}
       <div className="f"><label>Notes</label><input value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
       {err && <div className="err">{err}</div>}
     </Modal>

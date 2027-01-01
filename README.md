@@ -29,8 +29,8 @@ Your data stays in your browser, and in **your own Google Drive** if you choose.
 
 **Accounts and transactions**
 - Bank, cash, cards, UPI wallets, PPF, EPF, NPS, mutual funds, stocks, FDs, gold, loans and property
-- **On-budget** (spendable) or **off-budget** (net worth only) accounts, changeable later; net worth with or without off-budget
-- Transfers to off-budget accounts with an Investment category (e.g. bank → PPF) count as **invested**
+- **Everyday** accounts (spendable, in your budget) and **long-term** accounts (net worth only), changeable later. Available balance + long-term = total net worth
+- Transfers to long-term accounts with an Investment category (e.g. bank → PPF) count as **invested**
 - Fast keyboard entry, payee memory, transfers, splits, cleared flag, search, and **undo / redo** for every change
 
 **Import and reports**
@@ -53,7 +53,7 @@ Your data stays in your browser, and in **your own Google Drive** if you choose.
 1. **[Open Finwise](https://shrinivasjoshi-github.github.io/finwise/)** in Chrome, Edge, Brave, Safari or Firefox. Sign in with Google if you want Drive sync.
 2. **Create a budget**, or try **Explore with sample data** first.
 3. **Set your currency** in Settings → General (₹ INR by default), and your **monthly budget and N/W/I %** in Settings → Budget.
-4. **Add accounts**: on-budget for everyday money, off-budget for PPF, mutual funds, loans and so on.
+4. **Add accounts**: everyday for bank, cash and cards, long-term for PPF, mutual funds, loans and so on.
 5. **Adjust the starter categories** in Settings → Categories, then type budget amounts or use a month's **⋮** menu.
 6. **Add or import transactions** and watch each bucket fill up.
 

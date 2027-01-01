@@ -144,10 +144,10 @@ describe('buckets and investment counting', () => {
     s.updateAccount(bank.id, { opening: rupees(50000) });
     const loan = s.addAccount({ name: 'Home loan', type: 'Loan', offBudget: true, opening: -rupees(200000), openingDate: '2026-01-01' });
     const t = totals(s);
-    expect(t.currentBalance).toBe(rupees(50000));
-    expect(t.offBudget).toBe(rupees(500000 - 200000));
-    expect(t.netWorthWith).toBe(rupees(350000));
-    expect(t.netWorthWithout).toBe(rupees(50000));
+    expect(t.available).toBe(rupees(50000));
+    expect(t.longTerm).toBe(rupees(500000 - 200000));
+    expect(t.netWorth).toBe(rupees(350000));
+    expect(t.available).toBe(rupees(50000));
     expect(loan.offBudget).toBe(true);
     expect(ppf.offBudget).toBe(true);
     const series = netWorthSeries(s, 2026, true);
@@ -161,7 +161,7 @@ describe('buckets and investment counting', () => {
     s.addTransaction({ accountId: bank.id, date: '2026-01-02', amount: rupees(1000), categoryId: cat.salary.id });
     s.updateAccount(bank.id, { offBudget: true });
     expect(computeYear(s, 2026).months[0].toBudget).toBe(0);
-    expect(totals(s).currentBalance).toBe(0);
+    expect(totals(s).available).toBe(0);
   });
 });
 
@@ -316,7 +316,7 @@ describe('sample budget', () => {
     expect(s.accounts.length).toBe(6);
     expect(s.tx.get(2025)!.length).toBeGreaterThan(300);
     const t = totals(s);
-    expect(t.offBudget).toBeLessThan(0); // home loan outweighs PPF + MF
+    expect(t.longTerm).toBeLessThan(0); // home loan outweighs PPF + MF
     const p = periodSummary(s, 2025, [...Array(12).keys()]);
     expect(p.invested).toBe(rupees(27500 * 12));
     expect(p.income).toBeGreaterThan(rupees(135000 * 12));

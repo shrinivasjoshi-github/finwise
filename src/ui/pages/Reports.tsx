@@ -4,7 +4,6 @@ import { computeYear, netWorthSeries, periodSummary, recurringGrid, balancesAt, 
 import { Account, BUCKETS, BUCKET_LABEL, DashboardWidget, DEFAULT_DASHBOARD, MONTHS_LONG, MONTHS_SHORT, todayISO, uid, Bucket } from '../../core/types';
 import { LineChart, Legend, Modal, Seg } from '../components';
 import { bucketColor } from './Budget';
-import { usePrefs } from '../prefs';
 import { ClearBalanceModal } from '../Sidebar';
 
 type Period = 'month' | 'quarter' | 'year';
@@ -15,9 +14,9 @@ export const WIDGETS: Record<string, { title: string; desc: string; span: number
   nwi: { title: 'Needs / Wants / Investment vs plan', desc: 'How each bucket compares with your yearly plan', span: 4 },
   thismonth: { title: 'This month trend', desc: 'Day-by-day spending this month vs last month', span: 6 },
   cash3: { title: 'Cash flow (3-month average)', desc: 'Average monthly income, spending and what is left', span: 6 },
-  networth: { title: 'Net worth', desc: 'Month-end net worth for the year', span: 8 },
+  networth: { title: 'Net worth', desc: 'Total net worth and available balance at each month end', span: 8 },
   alerts: { title: 'Alerts', desc: 'Overspent categories, missed recurring, uncategorised', span: 4 },
-  nwsum: { title: 'Net worth summary', desc: 'Every account with its balance, on and off budget', span: 12 },
+  nwsum: { title: 'Net worth summary', desc: 'Every account with its balance, everyday and long-term', span: 12 },
   patterns: { title: 'Spending patterns', desc: 'Which weekdays you spend most', span: 6 },
   savings: { title: 'Savings rate', desc: '(Income − expenses) ÷ income, per month', span: 6 },
   topcats: { title: 'Top categories', desc: 'Where most of the money went', span: 6 },
@@ -127,7 +126,6 @@ export function ReportsPage() {
 function Widget({ type, year, months, period, label, narrow }: { type: string; year: number; months: number[]; period: Period; label: string; narrow: boolean }) {
   const store = useStore();
   const f = useFmt();
-  const prefs = usePrefs();
   const today = todayISO();
   const [clearing, setClearing] = useState<Account | null>(null);
   const res: YearResult = useMemo(() => computeYear(store, year, 'tracking'), [store.version, year]); // eslint-disable-line
@@ -213,12 +211,12 @@ function Widget({ type, year, months, period, label, narrow }: { type: string; y
       const withS = netWorthSeries(store, year, true), without = netWorthSeries(store, year, false);
       const cut = year === store.currentYear ? +today.slice(5, 7) : 12;
       const series = [
-        { label: 'With off-budget', color: 'var(--accent)', values: withS.slice(0, cut) },
-        { label: 'On-budget only', color: 'var(--needs)', values: without.slice(0, cut), dashed: true },
+        { label: 'Total net worth', color: 'var(--accent)', values: withS.slice(0, cut) },
+        { label: 'Available balance', color: 'var(--needs)', values: without.slice(0, cut), dashed: true },
       ];
       return (
         <>
-          <div className="big">{f.money((prefs.nwWithOff ? withS : without)[cut - 1])}</div>
+          <div className="big">{f.money(withS[cut - 1])}</div>
           <LineChart labels={MONTHS_SHORT.slice(0, cut)} series={series} fmt={f.short} height={140} />
           <Legend series={series} />
         </>
@@ -233,15 +231,15 @@ function Widget({ type, year, months, period, label, narrow }: { type: string; y
       const tot = (l: typeof accts) => l.reduce((s, a) => s + (bal[a.id] ?? 0), 0);
       return (
         <div style={{ display: 'grid', gridTemplateColumns: narrow ? '1fr' : '1fr 1fr 1fr', gap: 18 }}>
-          {[['On budget', on], ['Off budget', off]].map(([l, list]) => (
+          {[['Everyday accounts', on], ['Long-term accounts', off]].map(([l, list]) => (
             <div key={l as string}>
               <div className="muted" style={{ marginBottom: 6 }}>{l as string} · <b>{f.money(tot(list as typeof accts))}</b></div>
               {(list as typeof accts).map((a) => <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', borderBottom: '1px solid var(--border)' }}><span>{a.name}{a.closed && <span className="faint"> (closed)</span>}</span><span className="num" style={{ color: (bal[a.id] ?? 0) < 0 ? 'var(--neg)' : undefined }}>{f.money(bal[a.id] ?? 0)}</span></div>)}
             </div>
           ))}
           <div>
-            <div className="l muted">Net worth (with off-budget)</div><div className="big">{f.money(tot(accts))}</div>
-            <div className="l muted" style={{ marginTop: 10 }}>Without off-budget</div><div style={{ fontSize: 24 }}>{f.money(tot(on))}</div>
+            <div className="l muted">Total net worth</div><div className="big">{f.money(tot(accts))}</div>
+            <div className="l muted" style={{ marginTop: 10 }}>Available balance</div><div style={{ fontSize: 24 }}>{f.money(tot(on))}</div>
           </div>
         </div>
       );
@@ -272,7 +270,7 @@ function Widget({ type, year, months, period, label, narrow }: { type: string; y
       const alerts: { icon: string; text: string; fix?: Account }[] = [];
       const held = currentBalances(store);
       const stuck = closedWithMoney(store, held);
-      for (const a of store.accounts) if (stuck.has(a.id)) alerts.push({ icon: '🟠', text: `Closed account “${a.name}” still has ${f.money(held[a.id])}${a.offBudget ? '' : ', which is counted in To Budget'}.`, fix: a });
+      for (const a of store.accounts) if (stuck.has(a.id)) alerts.push({ icon: '🟠', text: `Closed account “${a.name}” still has ${f.money(held[a.id])}${a.offBudget || store.settings.budgetType !== 'envelope' ? '' : ', which is counted in To Budget'}.`, fix: a });
       const cur = store.settings.budgetType === 'envelope' ? computeYear(store, year) : res;
       const lastM = pastMonths[pastMonths.length - 1];
       if (lastM !== undefined) {

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import initSqlJs, { SqlJsStatic } from 'sql.js';
 import { MemoryFileStore } from '../src/core/files';
 import { BudgetStore } from '../src/core/store';
-import { attachEngine, clearBalance, closedWithMoney, computeYear, currentBalances, netWorthSeries, periodSummary, totals } from '../src/core/budget';
+import { attachEngine, clearBalance, closedWithMoney, computeYear, currentBalances, monthMoney, netWorthSeries, periodSummary, totals } from '../src/core/budget';
 
 let SQL: SqlJsStatic;
 beforeAll(async () => { SQL = await initSqlJs(); });
@@ -12,7 +12,7 @@ const toBudget = (s: BudgetStore, y = 2027, m = 11) => computeYear(s, y).months[
 const reopen = async (fs: MemoryFileStore, s: BudgetStore, day = '2027-01-05') => { await s.flush(); return BudgetStore.open(SQL, fs, s.info.id, opts(day)); };
 /** Everything that shows the user's on-budget money must agree. */
 const agree = (s: BudgetStore, v: number) => {
-  expect(totals(s).netWorthWithout).toBe(v);
+  expect(totals(s).available).toBe(v);
   expect(netWorthSeries(s, 2027, false)[11]).toBe(v);
   expect(toBudget(s)).toBe(v);
 };
@@ -36,7 +36,7 @@ describe('closing an account that has money', () => {
     const fresh = s.addAccount({ name: 'Salary account', opening: 3000, openingDate: '2027-01-01' });
     expect(s.accounts.filter((a) => a.primary)).toEqual([fresh]); // the closed one gives up the star
     expect([...closedWithMoney(s)]).toEqual([old]);
-    expect(totals(s).netWorthWithout).toBe(3000);
+    expect(totals(s).available).toBe(3000);
     expect(netWorthSeries(s, 2027, false)[0]).toBe(3000);
     clearBalance(s, old, { how: 'adjust', date: '2027-01-02' });
     expect(closedWithMoney(s).size).toBe(0);
@@ -94,7 +94,7 @@ describe('closing an account that has money', () => {
     clearBalance(s, card.id, { how: 'adjust', date: '2027-01-02' });
     agree(s, 1500);
     clearBalance(s, ppf, { how: 'adjust', date: '2027-01-02' });
-    expect(totals(s).offBudget).toBe(0);
+    expect(totals(s).longTerm).toBe(0);
     agree(s, 1500);
     const n = s.allLoadedTx().length;
     clearBalance(s, ppf, { how: 'adjust', date: '2027-01-02', close: true });
@@ -111,6 +111,48 @@ describe('closing an account that has money', () => {
     clearBalance(s, old, { how: 'adjust', date: '2027-01-02' });
     s.deleteAllCategories('starter');
     expect(toBudget(s)).toBe(-500); // the 500 of income lost its category; the adjustment did not
+  });
+});
+
+describe('the month box', () => {
+  const box = (s: BudgetStore, y: number, m: number) => monthMoney(s, computeYear(s, y, 'tracking').months[m]);
+  const adds = (s: BudgetStore, y: number) => {
+    for (let m = 0; m < 12; m++) {
+      const b = box(s, y, m);
+      expect(b.start + b.income - b.spent - b.invested + b.other).toBe(b.left);
+      if (m < 11 && !computeYear(s, y).months[m + 1].opened) expect(box(s, y, m + 1).start).toBe(b.left);
+    }
+  };
+  /** A fresh start on 1 January: the old account is forced to zero and closed, the new one has two entries. */
+  const fresh = async (how: 'adjust' | 'force', from: 'opening' | 'entry') => {
+    const s = await BudgetStore.create(SQL, new MemoryFileStore(), 'Fresh', opts('2027-01-01'));
+    const id = (n: string) => s.categories.find((c) => c.name === n)!.id;
+    const o = s.addAccount({ name: 'Old', opening: from === 'opening' ? 2000 : 0, openingDate: '2027-01-01' });
+    if (from === 'entry') s.addTransaction({ accountId: o.id, date: '2027-01-01', amount: 2000 });
+    clearBalance(s, o.id, how === 'force' ? { how, close: true } : { how, date: '2027-01-01', close: true });
+    const n = s.addAccount({ name: 'New', opening: 5000, openingDate: '2027-01-01' });
+    s.addTransaction({ accountId: n.id, date: '2027-01-01', amount: -100, categoryId: id('Eating out') });
+    s.addTransaction({ accountId: n.id, date: '2027-01-01', amount: -70, categoryId: id('MF SIP') });
+    return { s, n };
+  };
+  for (const how of ['adjust', 'force'] as const) for (const from of ['opening', 'entry'] as const)
+    it(`opening balances are not income, and a closed account (${how}, ${from}) leaves no trace`, async () => {
+      const { s } = await fresh(how, from);
+      expect(box(s, 2027, 0)).toEqual({ start: 5000, income: 0, spent: 100, invested: 70, other: 0, left: 4830 });
+      expect(totals(s).available).toBe(4830);
+      expect(periodSummary(s, 2027, YEAR).income).toBe(0);
+      expect(toBudget(s)).toBe(4830);
+      adds(s, 2027);
+    });
+  it('uncategorised entries get their own line, and December leads into January', async () => {
+    const { s, n } = await fresh('adjust', 'opening');
+    s.addTransaction({ accountId: n.id, date: '2027-02-10', amount: -30 });
+    s.addTransaction({ accountId: n.id, date: '2027-02-11', amount: 900, categoryId: s.categories.find((c) => c.name === 'Salary')!.id });
+    expect(box(s, 2027, 1)).toEqual({ start: 4830, income: 900, spent: 0, invested: 0, other: -30, left: 5700 });
+    adds(s, 2027);
+    const b = await budget();
+    adds(b.s, 2026);
+    expect(box(b.s, 2027, 0).start).toBe(box(b.s, 2026, 11).left);
   });
 });
 
@@ -145,6 +187,6 @@ describe('accounts dated in an earlier year', () => {
     s.markMain();
     const r = await reopen(fs, s);
     agree(r, 1500);
-    expect(r.settings.calc).toBe(2);
+    expect(r.settings.calc).toBe(3);
   });
 });

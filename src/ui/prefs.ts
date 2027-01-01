@@ -9,7 +9,6 @@ export interface Prefs {
   /** Row spacing in the budget and transaction tables. */
   density: 'comfortable' | 'compact';
   lastBudget: string | null;
-  nwWithOff: boolean;
   /** When a backup file was last downloaded (ms). Used for the reminder when Drive is not used. */
   lastDownload: number | null;
   /** Bumped when a default changes and saved preferences need adjusting once. */
@@ -17,7 +16,7 @@ export interface Prefs {
 }
 
 export const DEFAULT_COLORS = { NEEDS: '#2b8fed', WANTS: '#5f91b8', INVESTMENT: '#45b29d', INCOME: '#b7861f' };
-const DEFAULTS: Prefs = { theme: 'light', font: 'inter', colors: DEFAULT_COLORS, monthsShown: 3, density: 'comfortable', lastBudget: null, nwWithOff: false, lastDownload: null, v: 3 };
+const DEFAULTS: Prefs = { theme: 'light', font: 'inter', colors: DEFAULT_COLORS, monthsShown: 3, density: 'comfortable', lastBudget: null, lastDownload: null, v: 3 };
 const KEY = 'finwise.prefs';
 
 let prefs: Prefs = load();
@@ -26,10 +25,8 @@ const listeners = new Set<() => void>();
 function load(): Prefs {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || '{}');
-    // v2 (Finwise 0.2.2): net worth now shows "Without off-budget" by default.
-    if ((v.v ?? 1) < 2) Object.assign(v, { nwWithOff: false, v: 2 });
     // v3 (Finwise 0.4.0): the old default income green looked the same as Investment in charts.
-    if (v.v < 3) {
+    if ((v.v ?? 1) < 3) {
       if (v.colors?.INCOME === '#27ab83') v.colors.INCOME = DEFAULT_COLORS.INCOME;
       v.v = 3;
     }

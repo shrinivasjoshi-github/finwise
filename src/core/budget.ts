@@ -12,7 +12,10 @@ export interface CatMonth {
 
 export interface MonthResult {
   month: string;
+  /** Money received in income categories. Opening balances are not income. */
   income: number;
+  /** Opening balances of everyday (on-budget) accounts that start this month. */
+  opened: number;
   budgeted: number;
   spent: number;
   toBudget: number;
@@ -31,14 +34,18 @@ export interface YearResult {
   closing: YearOpening;
 }
 
-/** Rows that count for budgeting: on-budget accounts, not split parents, with a category. */
+/**
+ * Rows that count for budgeting: on-budget accounts, not split parents, with a category.
+ * Uncategorised entries of a closed account count too (as adjustments), so that an account closed at zero adds up to zero.
+ */
 function budgetRows(store: BudgetStore, list: Transaction[]): Transaction[] {
   const off = new Set(store.accounts.filter((a) => a.offBudget).map((a) => a.id));
-  return list.filter((t) => !t.isParent && !off.has(t.accountId) && t.categoryId);
+  const closed = new Set(store.accounts.filter((a) => a.closed).map((a) => a.id));
+  return list.filter((t) => !t.isParent && !off.has(t.accountId) && (t.categoryId || (closed.has(t.accountId) && !t.transferId)));
 }
 
-/** Starting balances of on-budget accounts count as income in the month they were opened (as in Actual). */
-function startingIncome(store: BudgetStore, month: string): number {
+/** Starting balances of on-budget accounts are there to budget from the month they were opened. */
+function openedIn(store: BudgetStore, month: string): number {
   return store.accounts
     .filter((a) => !a.offBudget && a.openingDate && monthOf(a.openingDate) === month)
     .reduce((s, a) => s + a.opening, 0);
@@ -60,8 +67,8 @@ export function computeYear(store: BudgetStore, year: number, type = store.setti
   const adjusted = new Array(12).fill(0);
   for (const t of list) {
     const m = parseInt(t.date.slice(5, 7), 10) - 1;
-    if (t.categoryId === ADJUSTMENT) adjusted[m] += t.amount;
-    else if (kind.get(t.categoryId!) === 'INCOME') income[m] += t.amount;
+    if (!t.categoryId || t.categoryId === ADJUSTMENT) adjusted[m] += t.amount;
+    else if (kind.get(t.categoryId) === 'INCOME') income[m] += t.amount;
     else {
       const k = `${m}|${t.categoryId}`;
       act.set(k, (act.get(k) ?? 0) + t.amount);
@@ -88,10 +95,10 @@ export function computeYear(store: BudgetStore, year: number, type = store.setti
       if (bal < 0) overspent += -bal;
       if (bal > 0) nextCarry[c.id] = bal;
     }
-    const inc = income[m] + startingIncome(store, mk);
-    const before = prevToBudget + adjusted[m];
+    const inc = income[m], opened = openedIn(store, mk);
+    const before = prevToBudget + adjusted[m] + opened;
     const toBudget = before - prevOverspent + inc - budgeted;
-    months.push({ month: mk, income: inc, budgeted, spent, toBudget, available: before + inc, prevOverspent, overspent, cats });
+    months.push({ month: mk, income: inc, opened, budgeted, spent, toBudget, available: before + inc, prevOverspent, overspent, cats });
     carry = nextCarry;
     prevToBudget = toBudget;
     prevOverspent = type === 'envelope' ? overspent : 0;
@@ -185,25 +192,22 @@ export function clearedBalance(store: BudgetStore, accountId: string): number {
 }
 
 export interface Totals {
-  currentBalance: number; // on-budget, included in total
-  onBudget: number;
-  offBudget: number;
-  netWorthWith: number;
-  netWorthWithout: number;
+  /** "Available balance": open on-budget accounts. */
+  available: number;
+  /** "Long-term accounts": open off-budget accounts, loans included as negative. */
+  longTerm: number;
+  netWorth: number;
 }
 
 export function totals(store: BudgetStore, bal = currentBalances(store)): Totals {
-  let on = 0, off = 0, current = 0;
+  let on = 0, off = 0;
   for (const a of store.accounts) {
     if (a.closed) continue;
     const v = bal[a.id] ?? 0;
     if (a.offBudget) off += v;
-    else {
-      on += v;
-      if (a.includeInTotal) current += v;
-    }
+    else on += v;
   }
-  return { currentBalance: current, onBudget: on, offBudget: off, netWorthWith: on + off, netWorthWithout: on };
+  return { available: on, longTerm: off, netWorth: on + off };
 }
 
 /**
@@ -246,6 +250,36 @@ export function netWorthSeries(store: BudgetStore, year: number, withOffBudget: 
     out.push(v);
   }
   return out;
+}
+
+export interface MonthMoney {
+  start: number;
+  income: number;
+  /** Needs + Wants. */
+  spent: number;
+  invested: number;
+  /** Everything else that changed the balance: uncategorised entries, adjustments, uncategorised moves to long-term accounts. */
+  other: number;
+  left: number;
+}
+
+/** How the on-budget money got from the start of a month to its end: start + income − spent − invested + other = left. */
+export function monthMoney(store: BudgetStore, res: MonthResult): MonthMoney {
+  const y = yearOf(res.month), m = +res.month.slice(5) - 1;
+  const skip = closedWithMoney(store);
+  const accts = store.accounts.filter((a) => !a.offBudget && !skip.has(a.id));
+  const sum = (bal: Record<string, number>) => accts.reduce((s, a) => s + (bal[a.id] ?? 0), 0);
+  const left = sum(balancesAt(store, `${res.month}-31`));
+  let start = m === 0 ? sum(store.openingFor(y).accounts) : sum(balancesAt(store, `${monthKey(y, m - 1)}-31`));
+  const isNew = new Set(accts.filter((a) => monthOf(a.openingDate) === res.month).map((a) => a.id));
+  for (const a of accts) if (isNew.has(a.id)) start += a.opening;
+  // An account opened and closed out in the same month: its correction belongs to its opening balance.
+  const gone = new Set(accts.filter((a) => a.closed && isNew.has(a.id)).map((a) => a.id));
+  for (const t of store.tx.get(y) ?? [])
+    if (gone.has(t.accountId) && !t.parentId && !t.isParent && !t.transferId && monthOf(t.date) === res.month && (!t.categoryId || t.categoryId === ADJUSTMENT)) start += t.amount;
+  let spent = 0, invested = 0;
+  for (const [id, c] of Object.entries(res.cats)) store.kindOf(id) === 'INVESTMENT' ? (invested += c.spent) : (spent += c.spent);
+  return { start, income: res.income, spent, invested, other: left - start - res.income + spent + invested, left };
 }
 
 // ───────────────────────── recurring ─────────────────────────

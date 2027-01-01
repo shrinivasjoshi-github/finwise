@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp, useAct, useFmt, useStore } from '../ctx';
-import { computeYear, bucketStats, budgetPreset, recurringGrid, MonthResult } from '../../core/budget';
+import { computeYear, bucketStats, budgetPreset, recurringGrid, MonthResult, monthMoney, totals } from '../../core/budget';
 import { Bucket, BUCKETS, BUCKET_LABEL, Category, CategoryGroup, GroupKind, MONTHS_LONG, MONTHS_SHORT, monthKey, todayISO } from '../../core/types';
 import { CommitInput, ContextMenu, MenuItem, Modal } from '../components';
 import { usePrefs, setPrefs } from '../prefs';
@@ -123,7 +123,7 @@ export function BudgetPage() {
       </div>
       <div className="bwrap" style={{ maxWidth: 300 + months.length * 450 }}>
         <table className="bg">
-          <colgroup><col className="name" />{months.map((m) => <col key={m} span={3} />)}</colgroup>
+          <colgroup><col className="name" style={months.length < 3 ? { width: 300 } : undefined} />{months.map((m) => <col key={m} span={3} />)}</colgroup>
           <tbody>
             <tr className="mhead">
               <td style={{ verticalAlign: 'bottom', color: 'var(--text2)' }}>
@@ -135,7 +135,10 @@ export function BudgetPage() {
                 const r = resFor(mk);
                 const y = +mk.slice(0, 4);
                 const stats = r ? bucketStats(store, r, y) : [];
-                const tb = r ? (tracking ? r.income - r.spent : r.toBudget) : 0;
+                const mny = r && tracking ? monthMoney(store, r) : null;
+                const tb = mny ? mny.left : r?.toBudget ?? 0;
+                // The running month says "Available balance" when it equals the side menu (it can differ if later months already have entries).
+                const isNow = !!mny && mk === today.slice(0, 7) && mny.left === totals(store).available;
                 return (
                   <td key={mk} colSpan={3} className="mstart">
                     <div className="mcard">
@@ -145,10 +148,13 @@ export function BudgetPage() {
                       </div>
                       {!r ? <div className="faint" style={{ textAlign: 'center', padding: 20 }}>Loading…</div> : (
                         <>
-                          {tracking ? (
+                          {mny ? (
                             <div className="msum">
-                              <b>{f.money(r.income)}</b><span>Income</span>
-                              <b>{f.money(-r.spent)}</b><span>Spent</span>
+                              <b>{f.money(mny.start)}</b><span title="Balance at the start of the month, plus opening balances of accounts added this month">Started with</span>
+                              <b>{mny.income > 0 ? '+' : ''}{f.money(mny.income)}</b><span>Income</span>
+                              <b>{f.money(-mny.spent)}</b><span>Spent (Needs + Wants)</span>
+                              <b>{f.money(-mny.invested)}</b><span>Invested</span>
+                              {mny.other !== 0 && <><b>{mny.other > 0 ? '+' : ''}{f.money(mny.other)}</b><span title="Uncategorised entries, balance adjustments and moves to long-term accounts without a category">Other changes</span></>}
                             </div>
                           ) : (
                             <div className="msum">
@@ -158,7 +164,7 @@ export function BudgetPage() {
                             </div>
                           )}
                           <div className={'tobud ' + (tb > 0 ? 'ok' : tb < 0 ? 'bad' : 'zero')}>
-                            <div className="l">{tracking ? (tb >= 0 ? 'Saved' : 'Overspent') : tb < 0 ? 'Overbudgeted' : 'To Budget'}</div>
+                            <div className="l">{mny ? (isNow ? 'Available balance' : 'Left at month end') : tb < 0 ? 'Overbudgeted' : 'To Budget'}</div>
                             <div className="v">{f.money(tb)}</div>
                           </div>
                           <div className="mini">
@@ -230,7 +236,7 @@ export function BudgetPage() {
                       <tr key={c.id} className={'ct' + (c.hidden ? ' hidden-cat' : '')} onContextMenu={(e) => catMenu(e, c)}>
                         <td>
                           <span className="cname">
-                            {c.name}
+                            <span className="cn" title={c.name}>{c.name}</span>
                             {c.recurring && <span className="rec" title="Recurring">↻</span>}
                             <button className="more" onClick={(e) => catMenu(e, c)}>⋯</button>
                           </span>

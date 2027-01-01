@@ -23,7 +23,6 @@ export interface Account {
   opening: number;
   openingDate: string; // YYYY-MM-DD
   primary: boolean;
-  includeInTotal: boolean;
   closed: boolean;
   sort: number;
   notes: string;
@@ -104,7 +103,7 @@ export interface Settings {
   dashboard: DashboardWidget[];
   /** Set on the sample budget, so the app can say that its numbers are made up. */
   sample?: boolean;
-  /** 2 = year openings were recalculated with the 0.5.0 rules. */
+  /** 3 = year openings were recalculated with the 0.5.2 rules. */
   calc?: number;
 }
 

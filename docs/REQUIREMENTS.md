@@ -1,4 +1,4 @@
-# Requirements (v0.15)
+# Requirements (v0.16)
 
 > This is Finwise's planning document. It records what was decided and why; items marked P1/P2 are for later releases. What actually shipped is listed in [CHANGELOG.md](CHANGELOG.md).
 > App name: **Finwise** (financial + wisdom). The display name can change later, see REPO-6.
@@ -7,6 +7,8 @@
 It combines:
 - **Actual Budget's** capabilities (envelope budgeting, accounts, rules, schedules, reports, imports), and
 - the core logic of the author's earlier personal finance spreadsheet tool: a monthly budget split into **Needs / Wants / Investment** percentages, with category-level planned vs. actual, recurring tracking and analysis tabs.
+
+**What changed in v0.16**: side menu totals Available balance + Long-term accounts = Total net worth (ACC-5c); "on budget / off budget" are shown as Everyday / Long-term accounts; month box for Tracking budgets (NWI-19); opening balances are not income (NWI-19a). Older text below still says on-budget and off-budget.
 
 **What changed in v0.15**: the All / Standard / Custom report views were removed again in favour of one page (REP-1a); notes about accounts moved out of the side menu (ACC-5d, ACC-11c).
 
@@ -111,10 +113,10 @@ Priority key: **P0** = first release (v0.1) · **P1** = next · **P2** = later �
 | ACC-5 | Sidebar lists accounts in two groups, **On budget** and **Off budget**, each with a subtotal. | P0 |
 | ACC-5a | When adding an account the user picks **On budget** or **Off budget**. The choice is suggested from the account type (bank/cash/card → On, PPF/MF/loan → Off) but the user decides. An off-budget account **never adds to the on-budget total or To Budget**. | P0 |
 | ACC-5b | **Off-budget balances are calculated exactly like on-budget ones** (opening + transactions). Only where they are counted differs. | P0 |
-| ACC-5c | Totals shown: **Current balance** = on-budget accounts only. **Net worth** = on-budget + off-budget (including loans as negative). A **Without off-budget (default) / With off-budget toggle button** switches Net worth between full and liquid-only, in the sidebar and on the Net worth widgets. | P0 |
-| ACC-5d | **Totals agree everywhere**: the side menu and Reports show the same net worth. Accounts opened before the first year count in To Budget. The side menu shows only accounts and amounts; **Include in Current balance** is set in Edit account. | P0 |
+| ACC-5c | Side menu totals, which always add up: **Available balance** (everyday accounts) + **Long-term accounts** (loans as negative) = **Total net worth**. No With / Without switch. | P0 |
+| ACC-5d | **Totals agree everywhere**: the side menu and Reports show the same net worth. Accounts opened before the first year count in To Budget. The side menu shows only accounts and amounts. | P0 |
 | ACC-6 | Balance is always **calculated** from opening balance + transactions, never stored (old tool §3.1). Shows cleared, uncleared and total. | P0 |
-| ACC-7 | **Include in total** checkbox per account (old tool `includeInTotal`), for example to keep PPF visible without counting it in "available balance". | P0 |
+| ACC-7 | ~~Include in total checkbox per account~~ Removed in 0.5.2: one hidden tick could make the main figure wrong. | ✗ |
 | ACC-8 | **Primary account ★**: the default "From" account when adding transactions (old tool). | P0 |
 | ACC-9 | Optional details: account number, IFSC, branch, notes. | P1 |
 | ACC-10 | **Reconcile** against a statement balance; create an adjustment transaction for any difference. | P1 |
@@ -335,6 +337,8 @@ This is the part from your old tool that Actual does not have. It sits **on top 
 | NWI-10 | Each category can have a **Planned / month** amount (old tool `planned`), set from its ⋯ menu or in Settings. It is not repeated next to each category on the Budget page (the Budgeted column already shows the amount). | P0 |
 | NWI-10a | **Month menu (⋮)** on each month, like Actual: *Copy last month's budget* · *Set budgets to zero* · *Set budgets to 3 / 6 / 12 month average* (average spending of the previous months, rounded to whole units). Replaces the old "Fill from plan" button. | P0 |
 | NWI-10c | **Click a Spent (or Received) amount** to open that category's transactions for that month. A new-transaction row opens with the **category and month already filled in** (today's date when it is the current month), so the user only types payee and amount. A *‹ Budget* button goes back. | P0 |
+| NWI-19 | **Month box in Tracking budgets**: Started with + Income − Spent (Needs + Wants) − Invested, plus Other changes when there are any, = **Available balance** (running month) or **Left at month end**. Each month starts with what the last one ended with. | P0 |
+| NWI-19a | **Opening balances are not income**, on the Budget page or in Reports. In Envelope budgets they still count in To Budget. | P0 |
 | NWI-10b | **Month summary** like Actual: Available funds · Overspent in the previous month · Budgeted · **To Budget** (large). Below it, one readable line per bucket: colour dot, name, bar, *spent / target* and **% of target** (red when over). | P0 |
 | NWI-11 | Overspending (Available below 0) shows red and can be covered by moving money from another category. | P0 |
 | NWI-12 | **Budget type** per budget file, chosen in Settings, **same as Actual**: **Envelope** (default): assign income until To Budget = ₹0, leftovers roll over, overspending must be covered. **Tracking**: planned vs. actual per category, no rollover, no To Budget, overspending just shown. Switching type keeps all data. | P0 |

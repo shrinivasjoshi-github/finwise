@@ -193,7 +193,7 @@ export function AccountPage({ accountId, filter }: { accountId: string | null; f
         {filter && <button className="btn bare" onClick={() => go({ name: 'budget' })}>‹ Budget</button>}
         <h1>{account ? account.name : filter ? `${store.categories.find((c) => c.id === filter.categoryId)?.name ?? 'Category'} · ${MONTHS_LONG[+filter.month.slice(5) - 1]} ${filter.month.slice(0, 4)}` : 'All transactions'}</h1>
         {filter && <button className="btn bare" onClick={() => go({ name: 'all' })}>Show all transactions</button>}
-        {account && <span className={'pill ' + (account.offBudget ? 'warn' : 'pos')}>{account.offBudget ? 'Off budget' : 'On budget'}</span>}
+        {account && <span className={'pill ' + (account.offBudget ? 'warn' : 'pos')}>{account.offBudget ? 'Long-term' : 'Everyday'}</span>}
         {account && <span className="muted">{account.type}{account.closed ? ' · closed' : ''}</span>}
         {account && <button className="btn bare" onClick={() => setModal('edit')}>Edit account</button>}
         <div className="sp" />
@@ -216,7 +216,7 @@ export function AccountPage({ accountId, filter }: { accountId: string | null; f
         {account && <button className="btn" onClick={() => setModal('csv')}>Import CSV</button>}
       </div>
       {account?.closed && (bal[account.id] ?? 0) !== 0 && (
-        <div className="note" style={{ margin: '0 24px 12px' }}>This closed account still has {f.money(bal[account.id])}{account.offBudget ? '' : ', which is counted in To Budget'}. <button className="link" onClick={() => setModal('clear')}>Fix this</button></div>
+        <div className="note" style={{ margin: '0 24px 12px' }}>This closed account still has {f.money(bal[account.id])}{account.offBudget || store.settings.budgetType !== 'envelope' ? '' : ', which is counted in To Budget'}. <button className="link" onClick={() => setModal('clear')}>Fix this</button></div>
       )}
       <datalist id="payees">{payees.map((p) => <option key={p} value={p} />)}</datalist>
       <div className="tbl-wrap">
@@ -274,7 +274,7 @@ export function AccountPage({ accountId, filter }: { accountId: string | null; f
           <div className="empty">
             No transactions in {year}{search ? ' match your search' : ''}.{' '}
             {!search && <a href="#" onClick={(e) => { e.preventDefault(); setAdding(blank()); }}>Add one</a>}
-            {isOff && <p className="faint">Off-budget account: record contributions as a Transfer from an on-budget account (with an Investment category to count it as invested), and value changes as plain transactions.</p>}
+            {isOff && <p className="faint">Long-term account: record contributions as a Transfer from an everyday account (with an Investment category to count it as invested), and value changes as plain transactions.</p>}
           </div>
         )}
       </div>
@@ -322,8 +322,8 @@ function TransferModal({ defaultFrom, onClose }: { defaultFrom: string; onClose(
   return (
     <Modal title="Transfer between accounts" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>Transfer</button></>}>
       <div className="two">
-        <div className="f"><label>From</label><select value={from} onChange={(e) => setFrom(e.target.value)}>{open.map((x) => <option key={x.id} value={x.id}>{x.name}{x.offBudget ? ' (off budget)' : ''}</option>)}</select></div>
-        <div className="f"><label>To</label><select value={to} onChange={(e) => setTo(e.target.value)}>{open.map((x) => <option key={x.id} value={x.id}>{x.name}{x.offBudget ? ' (off budget)' : ''}</option>)}</select></div>
+        <div className="f"><label>From</label><select value={from} onChange={(e) => setFrom(e.target.value)}>{open.map((x) => <option key={x.id} value={x.id}>{x.name}{x.offBudget ? ' (long-term)' : ''}</option>)}</select></div>
+        <div className="f"><label>To</label><select value={to} onChange={(e) => setTo(e.target.value)}>{open.map((x) => <option key={x.id} value={x.id}>{x.name}{x.offBudget ? ' (long-term)' : ''}</option>)}</select></div>
         <div className="f"><label>Amount</label><input autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" /></div>
         <div className="f"><label>Date</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
       </div>

@@ -93,7 +93,7 @@ export class BudgetStore {
     const s = new BudgetStore(SQL, fs, info, opts.today);
     s.settings.name = name;
     opts.setup?.(s);
-    s.settings.calc = 2;
+    s.settings.calc = 3;
     if (opts.seed !== false) s.seedDefaults();
     s.tx.set(s.currentYear, []);
     s.budgets.set(s.currentYear, new Map());
@@ -216,7 +216,7 @@ export class BudgetStore {
       meta.free();
       const a = db.prepare('INSERT INTO accounts VALUES (?,?,?,?,?,?,?,?,?,?,?)');
       for (const x of this.accounts)
-        a.run([x.id, x.name, x.type, +x.offBudget, x.opening, x.openingDate, +x.primary, +x.includeInTotal, +x.closed, x.sort, x.notes]);
+        a.run([x.id, x.name, x.type, +x.offBudget, x.opening, x.openingDate, +x.primary, 1, +x.closed, x.sort, x.notes]);
       a.free();
       const g = db.prepare('INSERT INTO category_groups VALUES (?,?,?,?,?)');
       for (const x of this.groups) g.run([x.id, x.name, x.kind, x.sort, +x.hidden]);
@@ -247,7 +247,7 @@ export class BudgetStore {
       this.settings = { ...structuredClone(DEFAULT_SETTINGS), ...JSON.parse(meta.settings || '{}') };
       this.accounts = rows(db, 'SELECT * FROM accounts ORDER BY sort').map((r) => ({
         id: r.id, name: r.name, type: r.type, offBudget: !!r.offbudget, opening: r.opening, openingDate: r.opening_date,
-        primary: !!r.is_primary, includeInTotal: !!r.include_total, closed: !!r.closed, sort: r.sort, notes: r.notes ?? '',
+        primary: !!r.is_primary, closed: !!r.closed, sort: r.sort, notes: r.notes ?? '',
       }));
       this.groups = rows(db, 'SELECT * FROM category_groups ORDER BY sort').map((r) => ({
         id: r.id, name: r.name, kind: r.kind as GroupKind, sort: r.sort, hidden: !!r.hidden,
@@ -399,7 +399,7 @@ export class BudgetStore {
     if (!name) throw new Error('Account name is required');
     if (this.accounts.some((x) => x.name.toLowerCase() === name.toLowerCase() && !x.closed)) throw new Error(`An account called "${name}" already exists`);
     const acc: Account = {
-      id: uid(), type: 'Savings', offBudget: false, opening: 0, openingDate: this.today(), primary: false, includeInTotal: true,
+      id: uid(), type: 'Savings', offBudget: false, opening: 0, openingDate: this.today(), primary: false,
       closed: false, sort: this.accounts.length, notes: '', ...a, name,
     };
     if (acc.primary) this.accounts.forEach((x) => (x.primary = false));
@@ -430,7 +430,7 @@ export class BudgetStore {
     Object.assign(a, patch);
     this.markMain();
     // On/off budget or opening changes affect year openings.
-    if ('offBudget' in patch || 'opening' in patch || 'openingDate' in patch) {
+    if ('closed' in patch || 'offBudget' in patch || 'opening' in patch || 'openingDate' in patch) {
       this.shiftFirstOpening(was, a);
       this.recomputeOpeningsFrom(Math.min(yearOf(was.openingDate), yearOf(a.openingDate)));
     }
@@ -948,16 +948,17 @@ export class BudgetStore {
 
   /**
    * Before 0.5.0, money in accounts opened before the first year was missing from To Budget, and an account added with
-   * a date in an earlier year was missing from later years. Recalculate the stored openings once.
+   * a date in an earlier year was missing from later years. Before 0.5.2, uncategorised entries of closed accounts were
+   * missing from To Budget. Recalculate the stored openings once.
    */
   private async recalcOnce() {
-    if ((this.settings.calc ?? 1) >= 2 || !this.accounts.some((a) => a.opening && yearOf(a.openingDate) < this.currentYear)) return;
+    if ((this.settings.calc ?? 1) >= 3 || !this.accounts.some((a) => a.closed || (a.opening && yearOf(a.openingDate) < this.currentYear))) return;
     try {
       await this.loadAllYears();
     } catch {
       return; // a year isn't available right now: try again next time
     }
-    this.settings = { ...this.settings, calc: 2 };
+    this.settings = { ...this.settings, calc: 3 };
     this.recomputeOpeningsFrom(0);
     this.markMain();
     this.emit();

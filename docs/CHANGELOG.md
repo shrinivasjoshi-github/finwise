@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.2 — Clearer balances and month box
+
+- **Side menu:** three lines that add up: **Available balance** (bank, cash, cards) + **Long-term accounts** (PF, PPF, FD, funds, loans) = **Total net worth**. They replace Current balance and the With / Without off-budget switch
+- On-budget accounts are now called **Everyday accounts** and off-budget ones **Long-term accounts**. They work as before
+- **Fixed:** Current balance could show zero because of a hidden setting. The "Include in Current balance" setting is gone
+- **Month box (Tracking budgets):** shows how the month went: Started with, Income, Spent, Invested and what is left. "Saved" is gone. Uncategorised entries get their own line, so it always adds up
+- **Fixed:** opening balances were counted as income on the Budget page and in Reports
+- **Fixed:** "Ignore it and force zero" could make Income too low, and removing uncategorised money from a closed account made To Budget too low in Envelope budgets
+- Long category names have more room when 1 or 2 months are shown, and show the full name when you point at them
+
 ## 0.5.1 — Simpler reports and side menu
 
 - **Reports** is one page again. The All, Standard and Custom buttons are gone, and **Add widget** and **Reset layout** are always there. Your own layout is kept

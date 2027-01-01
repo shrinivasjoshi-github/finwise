@@ -129,7 +129,8 @@ describe('Actual import', () => {
     expect(jan.cats[rent.id].budgeted).toBe(150000);
     expect(jan.cats[fund.id].spent).toBe(100000);
     expect(s.kindOf(fund.id)).toBe('INVESTMENT');
-    expect(jan.income).toBe(600000); // salary + starting balance
+    expect(jan.income).toBe(500000); // salary only
+    expect(jan.opened).toBe(100000); // starting balance
     const t4 = s.allLoadedTx().find((t) => t.importedId === 'actual:t4')!;
     expect(s.findTx(t4.transferId!)!.tx.accountId).toBe(brokerage.id);
   });

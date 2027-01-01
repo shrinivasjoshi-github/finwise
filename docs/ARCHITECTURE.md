@@ -44,7 +44,7 @@ Finwise/
 
 | Data | File | Why |
 |------|------|-----|
-| Accounts (on/off budget, type, opening balance) | `main.sqlite` | Shared by every year |
+| Accounts (everyday = on budget / long-term = off budget, type, opening balance) | `main.sqlite` | Shared by every year |
 | Category tree (Bucket → Group → Category), planned amounts, Recurring flag | `main.sqlite` | One shared list for all years |
 | Payees, rules, tags | `main.sqlite` | Shared |
 | Budget plan per year (monthly amount, Needs/Wants/Investment %) | `main.sqlite` | Small, needed for multi-year charts |

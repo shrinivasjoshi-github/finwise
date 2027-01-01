@@ -35,15 +35,10 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .nav a.on{color:#fff;border-left-color:var(--sidesel);background:#ffffff1a;font-weight:500}
 .sdiv{height:1px;background:#ffffff1a;margin:10px 0}
 .agrp{display:flex;justify-content:space-between;padding:8px 18px 4px;font-weight:500;cursor:default;color:#9fb3c8;font-size:12px}
-.agrp.ul span{border-bottom:none;padding-bottom:3px}
-.agrp.ul{border-bottom:none;color:#fff;font-size:13px}
 .acct{display:flex;justify-content:space-between;padding:4px 18px;cursor:pointer;gap:8px}
 .acct span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acct:hover{background:var(--sidehover)}.acct.on{background:#ffffff1c}
 .acct .neg{color:#ff9b9b}
-.nwtoggle{display:flex;margin:6px 18px 0;border:1px solid #ffffff30;border-radius:6px;overflow:hidden;font-size:11px}
-.nwtoggle button{flex:1;background:none;border:none;color:var(--sidemuted);padding:3px 0;cursor:pointer}
-.nwtoggle button.on{background:#ffffff22;color:#fff}
 .sbtn{margin:10px 18px 0;padding:6px;border:1px dashed #ffffff40;border-radius:6px;background:none;color:var(--sidetext);cursor:pointer;text-align:left}
 .sbtn:hover{background:var(--sidehover)}
 .sfoot{margin-top:auto;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;color:var(--sidemuted);font-size:12px}
@@ -332,7 +327,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 .mrow .dot{display:none}
 .bud:hover{padding:1px 4px}
 .bud:focus{padding:1px 4px}
-.sdiv+.agrp{color:#fff;font-size:13px;font-weight:600}
 .prow .pbar{order:9;grid-column:1/-1}
 .abar .btn{align-self:center}
 
@@ -363,3 +357,12 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 .welcome .ways span{font-size:12px;color:var(--text2)}
 
 .link{padding:0;border:none;background:none;color:var(--accenttext);text-decoration:underline;cursor:pointer;font:inherit}
+.cname .cn{overflow:hidden;text-overflow:ellipsis}
+
+/* Sidebar totals: available + long-term = net worth */
+.tots{padding:2px 18px}
+.tots div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;color:#bcccdc;font-size:13px}
+.tots b{font-weight:500;font-variant-numeric:tabular-nums}
+.tots div:first-child,.tots .sum{color:#fff;font-weight:600}
+.tots div:first-child b,.tots .sum b{font-weight:600}
+.tots .sum{border-top:1px solid #ffffff22;margin-top:4px;padding-top:8px}
